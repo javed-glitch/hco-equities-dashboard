@@ -176,13 +176,13 @@ const CYCLE_TABLE_ROWS = [
 const CYCLE_ACTION_MAP = {
   Euphoria:"TRIM", Thrill:"TRIM",
   Belief:"HOLD", Optimism:"HOLD", Hope:"HOLD", Anxiety:"HOLD", Complacency:"HOLD",
-  Panic:"ADD", Disbelief:"ADD", Denial:"ADD",
+  Panic:"WATCH (ADD)", Disbelief:"WATCH (ADD)", Denial:"WATCH (ADD)",
   Capitulation:"DOUBLE DOWN", Anger:"DOUBLE DOWN", Depression:"DOUBLE DOWN",
 };
 const CAT_COLORS = {
   TRIM:        ["var(--amber)","var(--amber-bg)"],
   HOLD:        ["var(--text-faint)","var(--surface2)"],
-  ADD:         ["var(--blue)","var(--blue-bg)"],
+  "WATCH (ADD)":["var(--blue)","var(--blue-bg)"],
   "DOUBLE DOWN":["var(--purple)","var(--purple-bg)"],
 };
 
@@ -215,6 +215,7 @@ function buildCycleSummary(results){
 function fmtGBP(n){ return "£"+Math.round(n).toLocaleString(); }
 
 function actionNow(r){
+  if ((r.cycle_zone||"").startsWith("WATCH")) return ["WATCH (ADD)","var(--blue-bg)","var(--blue)"];
   if (r.tactical_action === "BUY") return ["TACTICAL BUY","var(--red-bg)","var(--red)"];
   if ((r.core_action||"").includes("BUY")) return ["BUY DIPS","var(--green-bg)","var(--green)"];
   if ((r.core_action||"").includes("HOLD") && r.near_trigger) return ["HOLD / WAIT","var(--amber-bg)","var(--amber)"];

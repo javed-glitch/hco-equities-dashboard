@@ -49,7 +49,7 @@ table.pm{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numer
 .pm td.sig .sub{white-space:normal;max-width:150px}
 .pm td:first-child .tag{display:table;margin:2px 0 0}
 .zone{font-weight:700;letter-spacing:.04em;font-size:10.5px}
-.zone.add{color:var(--buy)}.zone.trim{color:var(--trim)}.zone.hold{color:var(--flat)}
+.zone.add{color:var(--buy)}.zone.trim{color:var(--trim)}.zone.hold{color:var(--flat)}.zone.watch{color:var(--flat)}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
 .swipe{font-size:12px;color:var(--muted)}
 .optc{position:relative}
@@ -149,7 +149,7 @@ function ticks(p,chip){
 function cyc(p,chip){
   if(!p.stage)return '<span class="flat">—</span>';
   var c=STAGE_COLORS[p.stage]||["#888","#fff"];
-  return '<span class="pill" style="background:'+c[0]+';color:'+c[1]+';font-size:12px;padding:2px 8px">'+p.stage+'</span>'+(p.zone?'<span class="sub zone '+(p.zone==="HOLD"?"hold":p.zone==="TRIM"?"trim":"add")+'">'+p.zone+'</span>':"")+ticks(p,chip);
+  return '<span class="pill" style="background:'+c[0]+';color:'+c[1]+';font-size:12px;padding:2px 8px">'+p.stage+'</span>'+(p.zone?'<span class="sub zone '+(p.zone==="HOLD"?"hold":p.zone==="TRIM"?"trim":(p.zone.indexOf("WATCH")===0?"watch":"add"))+'">'+p.zone+'</span>':"")+ticks(p,chip);
 }
 function money(cur,v,dp){return cur+v.toLocaleString("en-GB",{minimumFractionDigits:dp,maximumFractionDigits:dp})}
 function tagFor(g){return g==="Satellites"?"SAT":g==="Swing-eligible"?"SWING":g==="Core"?"CORE":"WATCH"}
@@ -172,7 +172,7 @@ var CYC="https://javed-glitch.github.io/market-scan-gpt-0.01/cycle_data.json";
 // Stage colours copied from the cycle dashboard (market-scan cycle_bot.py STAGE_COLORS).
 var STAGE_COLORS={Hope:["#9FE1CB","#085041"],Optimism:["#5DCAA5","#04342C"],Belief:["#3266AD","#E6F1FB"],Thrill:["#185FA5","#E6F1FB"],Euphoria:["#7F77DD","#EEEDFE"],Complacency:["#AFA9EC","#26215C"],Anxiety:["#FAC775","#412402"],Denial:["#EF9F27","#3A2000"],Panic:["#F0997B","#4A1B0C"],Capitulation:["#D85A30","#FAECE7"],Anger:["#E24B4A","#FCEBEB"],Depression:["#A32D2D","#FCEBEB"],Disbelief:["#888780","#F1EFE8"]};
 function smaChip(p,sg){
-  var b=p.b4;if(!b||!(sg.act==="buy"||p.zone==="ADD"||p.zone==="DOUBLE DOWN"))return null;
+  var b=p.b4;if(!b||!(sg.act==="buy"||p.zone==="DOUBLE DOWN"))return null;
   var k=p.k,f=function(v){return money(p.cur,v*k,2)},up=b.last*k;
   var t=b.t?' title="4H bar to '+b.t.replace("T"," ")+' (exchange time)"':"";
   if(!b.above)return {c:"wait",s:"WAIT",h:'<span class="sma wait"'+t+'>WAIT &middot; 4H close above '+f(b.trig)+'<small>'+((b.trig/b.last-1)*100>=0?"+":"")+((b.trig/b.last-1)*100).toFixed(1)+'% from last close &middot; 5-bar SMA '+f(b.sma)+'</small></span>',short:"WAIT "+f(b.trig)};
