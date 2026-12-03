@@ -66,6 +66,8 @@ table.pm{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numer
 .hot{background:var(--trim-bg);color:var(--trim);border-radius:4px;padding:1px 4px}
 .cold{background:var(--buy-bg);color:var(--buy);border-radius:4px;padding:1px 4px}
 td.dipc{background:var(--buy-bg);color:var(--buy);font-weight:700}
+td.hotc{background:var(--trim-bg);color:var(--trim);font-weight:700}
+#entT td .sub{display:block;font-size:11px;font-weight:400;opacity:.8}
 th.m1{color:var(--brand)}
 td.sig{text-align:left}
 .pill{display:inline-block;border-radius:8px;padding:2px 7px;font-weight:700;font-size:12px}
@@ -110,6 +112,9 @@ footer{margin-top:22px;color:var(--muted);font-size:13px}
 
 <div class="tools"><button id="openAll">Expand all</button><button id="shutAll">Collapse all</button><details class="optc" id="optc"><summary id="optSum">More months</summary><div class="optp"><label><input type="checkbox" data-c="2M">2M</label><label><input type="checkbox" data-c="4M">4M</label><label><input type="checkbox" data-c="6M">6M</label></div></details><span class="swipe">Swipe the table sideways for the later columns (1Y, Max)</span></div>
 <div class="scroll"><table class="pm" id="pm"></table></div>
+<details class="card" id="ent" style="margin-top:16px"><summary>Entries and exits: the price that triggers each step</summary>
+<div class="note" id="entNote"></div>
+<div class="scroll" style="max-height:none"><table class="pm" id="entT"></table></div></details>
 <footer><details class="card"><summary>How to read this page</summary><div class="note">Prices from Yahoo Finance, as of each scan. <b>WAIT / RECLAIMED / ABOVE</b> (on buy and ADD rows) reads the 4H 5-bar SMA, with 4H bars built from Yahoo hourly data: WAIT = the last 4H bar is below its SMA, so deploy on a 4H close above the price shown; RECLAIMED = the latest 4H bar is the first close above it; ABOVE = above for several bars, so late. It is not the daily 5-day gate quant uses, and your chart is the reference. <b>FELL / STOPPED</b> (Cycle column, on the same rows): FELL = daily RSI was under 35 (ETFs 40) at some point in the last 10 sessions, so there was a real fall first (quant&rsquo;s oversold gate); STOPPED = the 4H bar has reclaimed its 5-bar SMA (the same test as the chip); CONFIRMED = both. STOPPED is an earlier, looser bounce read than quant&rsquo;s daily-close confirmation. The Cycle stage itself comes from the market-scan bot, which reads RSI on 4H bars, so its stage can differ from quant&rsquo;s daily-RSI stage. Targets are analyst consensus. <b>Cycle</b> is the market-scan cycle stage, shown as published; a dash means that symbol isn't in the cycle scan yet. Symbols come from the shared <b>hco-symbols</b> list; &ldquo;Gap&rdquo; means the symbol is in the registry but the Options Gravity scan doesn't cover it yet. <b>30% Entry</b> is the price at which a +30% gain would reach the 52-week high (or the analyst target). Highlighted price/entry cells mean the price is already below that entry. <b>Upside to Tgt</b> is the analyst target over the current price; <b>Per £1,000</b> is that upside applied to £1,000 (a % figure, so currency-neutral). Satellite, swing and core stocks also follow their own rules elsewhere; this table is the simple monthly-move view. Data is for research, not advice.</div></details></footer>
 </div>
 <script>
@@ -225,14 +230,36 @@ Promise.all([getJ(REG),getJ(SRC),getJ(CYC).catch(function(){return null})]).then
   var KEY="pm-shut",shut={};
   try{shut=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
   function paint(){
-    document.querySelectorAll("#pm tr.grp").forEach(function(h){h.classList.toggle("shut",!!shut[h.dataset.g])});
-    document.querySelectorAll("#pm tr[data-r]").forEach(function(r){r.style.display=shut[r.dataset.r]?"none":""});
+    document.querySelectorAll("#pm tr.grp,#entT tr.grp").forEach(function(h){h.classList.toggle("shut",!!shut[h.dataset.g])});
+    document.querySelectorAll("#pm tr[data-r],#entT tr[data-r]").forEach(function(r){r.style.display=shut[r.dataset.r]?"none":""});
     try{localStorage.setItem(KEY,JSON.stringify(shut))}catch(e){}
   }
   document.querySelectorAll("#pm tr.grp").forEach(function(h){h.onclick=function(){shut[h.dataset.g]=!shut[h.dataset.g];paint()}});
   document.getElementById("openAll").onclick=function(){shut={};paint()};
-  document.getElementById("shutAll").onclick=function(){document.querySelectorAll("#pm tr.grp").forEach(function(h){shut[h.dataset.g]=true});paint()};
+  document.getElementById("shutAll").onclick=function(){document.querySelectorAll("#pm tr.grp,#entT tr.grp").forEach(function(h){shut[h.dataset.g]=true});paint()};
   paint();
+  // Entries and exits: same rows and order as the main table; the price each ladder step would fire at.
+  (function(){
+    var dpf=function(p){return (p.last<100||p.cur==="\u00a3")?2:0};
+    var cell=function(p,v,hit,cls){var d=(v/p.last-1)*100;return '<td'+(hit?' class="'+cls+'"':"")+'>'+money(p.cur,v,dpf(p))+'<span class="sub">'+(d>=0?"+":"-")+Math.abs(d).toFixed(0)+'%</span></td>'};
+    var h='<thead><tr><th>Ticker</th><th>Price</th><th>Move<span class="sub">1M, ETF 6M</span></th><th>Buy 15%<br>at or below</th><th>Buy 30%<br>at or below</th><th>Small trim<br>at or above</th><th>Large trim<br>at or above</th></tr></thead>';
+    var body="",g2="",n=0;
+    D.rows.forEach(function(p){
+      if(p.dg!==g2){g2=p.dg;body+='<tr class="grp" data-g="'+g2+'"><td colspan="7">'+g2+'<span class="n">'+D.rows.filter(function(x){return x.dg===g2}).length+"</span></td></tr>"}
+      var tk='<td><span class="tk">'+p.sym+'</span><span class="tag">'+tagFor(p.group)+'</span></td>';
+      var etf=p.group==="Core",m=p.r[etf?"6M":"1M"];
+      if(!p.scanned||m==null||!p.last){body+='<tr data-r="'+p.dg+'">'+tk+'<td colspan="6" class="flat" style="text-align:left">Gap: no price or move yet</td></tr>';return}
+      var ref=p.last/(1+m/100);
+      var L=etf?{b15:0.94,b30:0.88,t1:1.20,t2:1.28}:{b15:0.8,b30:0.7,t1:1.3,t2:1.5};
+      var b15=ref*L.b15,b30=ref*L.b30,t1=ref*L.t1,t2=ref*L.t2;
+      if(p.last<=b15)n++;
+      body+='<tr data-r="'+p.dg+'">'+tk+'<td>'+money(p.cur,p.last,dpf(p))+'</td>'+pctCell(m)+cell(p,b15,p.last<=b15,"dipc")+cell(p,b30,p.last<=b30,"dipc")+cell(p,t1,p.last>=t1,"hotc")+cell(p,t2,p.last>=t2,"hotc")+'</tr>';
+    });
+    document.getElementById("entT").innerHTML=h+"<tbody>"+body+"</tbody>";
+    document.getElementById("entNote").innerHTML="Same rows as the table above. Stocks: buy 15% at -20% and 30% at -30% on the 1-month move; trim 10% at +30% and 30% at +50%. Core ETFs use the 6-month move: buy 15% at -6% and 30% at -12%; trim 5% at +20% and 15% at +28%. The reference price is derived from the move shown and shifts every scan as last month's price rolls out, so these are today's levels, not fixed alerts. "+(n?"<b>"+n+" already at or below the 15% buy price.</b>":"None at the 15% buy price today.");
+    document.querySelectorAll("#entT tr.grp").forEach(function(hd){hd.onclick=function(){shut[hd.dataset.g]=!shut[hd.dataset.g];paint()}});
+    paint();
+  })();
   // 2M / 4M / 6M are optional columns, hidden until ticked (choice kept on this device)
   var OPT=["2M","4M","6M"],CK="pm-opt-cols",on={},ost=document.createElement("style");
   document.head.appendChild(ost);
