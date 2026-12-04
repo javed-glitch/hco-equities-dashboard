@@ -161,10 +161,17 @@ const $ = s => document.querySelector(s);
 const SYM_URL = "https://javed-glitch.github.io/hco-symbols/symbols.json";
 let GRP = {}, WL_OPEN = true;
 async function loadGroups(){ try{ const j = await (await fetch(SYM_URL + "?" + Date.now())).json(); (j.symbols || []).forEach(s => { GRP[s.sym] = s.group; }); }catch(e){} }
-function splitWatch(list){ return [list.filter(r => GRP[r.symbol] !== "Watch"), list.filter(r => GRP[r.symbol] === "Watch")]; }
-function putSections(el, mainHtml, watchHtml, n, cls){
-  el.innerHTML = mainHtml + (n ? `<details class="wl" ${WL_OPEN ? "open" : ""}><summary>Watch list <span>(${n})</span></summary><div class="${cls}">${watchHtml}</div></details>` : "");
-  const d = el.querySelector("details.wl"); if(d) d.addEventListener("toggle", () => { WL_OPEN = d.open; });
+const BLOCKS = [["Sat sleeve", g => g === "Satellites"], ["Discretionary", g => g === "Swing-eligible" || g === "Watch"]];
+const OPEN = {};
+function putGroups(el, list, htmlFn, cls){
+  const used = new Set(); let out = "";
+  const block = (name, rows) => { if(!rows.length) return; if(!(name in OPEN)) OPEN[name] = true;
+    out += `<details class="wl" data-b="${name}" ${OPEN[name] ? "open" : ""}><summary>${name} <span>(${rows.length})</span></summary><div class="${cls}">${rows.map(htmlFn).join("")}</div></details>`; };
+  BLOCKS.forEach(([name, test]) => { const rows = list.filter(r => test(GRP[r.symbol])); rows.forEach(r => used.add(r.symbol)); block(name, rows); });
+  const rest = list.filter(r => !used.has(r.symbol));
+  block(rest.length === list.length ? "All stocks" : "Other", rest);
+  el.innerHTML = out;
+  el.querySelectorAll("details.wl").forEach(d => d.addEventListener("toggle", () => { OPEN[d.dataset.b] = d.open; }));
 }
 const ccy = c => { c = (c || "").trim(); return /^USD|^\$/.test(c) ? "$" : /^GBP|^£/.test(c) ? "£" : (c || "$"); };
 const fmt = (v, d=2) => v == null ? "–" : Number(v).toFixed(d);
@@ -196,7 +203,7 @@ function renderCards(){
       <div class="line"><span class="k">Sell zone</span><span class="v sell">${s ? rng(s, cs) + ' <span class="dots">' + dots(s) + '</span>' : "–"}</span></div>
       ${r.lead ? `<div class="line"><span class="k">Lean <span class="newtag">NEW</span></span><span class="v l-${r.lead.lean}">${LEAN[r.lead.lean]}${r.lead.earnings && r.lead.earnings.days <= 14 ? " · results " + (r.lead.earnings.days === 0 ? "today" : "in " + r.lead.earnings.days + "d") : ""}</span></div>` : ""}
     </div>`; };
-  { const [m, w] = splitWatch(DATA.results); putSections($("#cards"), m.map(cardHtml).join(""), w.map(cardHtml).join(""), w.length, "cards"); }
+  putGroups($("#cards"), DATA.results, cardHtml, "cards");
   document.querySelectorAll(".card").forEach(c => c.onclick = () => {
     SEL = c.dataset.s; history.replaceState(null, "", "#" + SEL); renderCards(); renderMain();
     $("#main").scrollIntoView({behavior:"smooth", block:"start"}); });
