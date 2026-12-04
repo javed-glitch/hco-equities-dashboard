@@ -57,8 +57,8 @@
   .panel h2{font-size:15px; font-weight:700; margin:0 0 6px}
   .panel .intro{color:var(--text-dim); font-size:12.5px; line-height:1.6; max-width:760px; margin:0 0 14px}
 
-  .cyc-head{display:grid; grid-template-columns:140px 110px 130px 1fr; gap:10px; padding:0 0 8px; border-bottom:1px solid var(--border); color:var(--text-faint); font-size:10.5px; text-transform:uppercase; letter-spacing:0.04em}
-  .cyc-row{display:grid; grid-template-columns:140px 110px 130px 1fr; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--border)}
+  .cyc-head{display:grid; grid-template-columns:140px 110px 130px 1fr 1fr; gap:10px; padding:0 0 8px; border-bottom:1px solid var(--border); color:var(--text-faint); font-size:10.5px; text-transform:uppercase; letter-spacing:0.04em}
+  .cyc-row{display:grid; grid-template-columns:140px 110px 130px 1fr 1fr; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--border)}
   .cyc-row:last-child{border-bottom:none}
   .cyc-stage{font-weight:600; font-size:13px}
   .cyc-trigger{color:var(--text-dim); font-size:12px}
@@ -69,6 +69,8 @@
     .cyc-head{display:none}
     .cyc-row{grid-template-columns:1fr; gap:4px; padding:10px 0}
     .cyc-trigger::before{content:"Trigger: "; color:var(--text-faint)}
+    .cyc-inv.none{display:none}
+    .cyc-inv.chips::before{content:"Invest today:"; color:var(--text-faint); font-size:11px; align-self:center}
   }
 
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px}
@@ -122,9 +124,53 @@
   .override .reason{font-size:10.5px; color:var(--text-dim); margin-top:2px}
 
   footer{text-align:center; color:var(--text-faint); font-size:11px; padding-top:30px}
+  /* ticker colours (HCO-77): 12 hues, text contrast >= 6.2:1 on both surfaces */
+  :root{ --tk0:#eb8495; --tk1:#58e4b5; --tk2:#e07bea; --tk3:#c1e458; --tk4:#8d9dec; --tk5:#e58d61; --tk6:#58d8e4; --tk7:#ea80be; --tk8:#58e458; --tk9:#b891ed; --tk10:#e4c158; --tk11:#58aae4;}
+  @media (prefers-color-scheme: light){:root{ --tk0:#ab1c34; --tk1:#106046; --tk2:#931a9e; --tk3:#495c0f; --tk4:#213dca; --tk5:#914018; --tk6:#105e65; --tk7:#a21a6a; --tk8:#106510; --tk9:#6721ca; --tk10:#695311; --tk11:#175b8c;}}
+  .tk0{--tk:var(--tk0)}
+  .tk1{--tk:var(--tk1)}
+  .tk2{--tk:var(--tk2)}
+  .tk3{--tk:var(--tk3)}
+  .tk4{--tk:var(--tk4)}
+  .tk5{--tk:var(--tk5)}
+  .tk6{--tk:var(--tk6)}
+  .tk7{--tk:var(--tk7)}
+  .tk8{--tk:var(--tk8)}
+  .tk9{--tk:var(--tk9)}
+  .tk10{--tk:var(--tk10)}
+  .tk11{--tk:var(--tk11)}
+
+  /* HCO-77 addition 1: "By symbol" toggles in the strip */
+  .summary .card details{margin-top:8px}
+  .summary .card summary{cursor:pointer; color:var(--text-dim); font-size:11px}
+  .summary .card summary:hover{color:var(--text)}
+  .by-list{list-style:none; margin:6px 0 0; padding:0}
+  .by-list li{display:flex; justify-content:space-between; gap:8px; font-family:'IBM Plex Mono',monospace; font-size:11.5px; padding:2px 0}
+  .by-list a{color:var(--text); text-decoration:none; font-weight:600}
+  .by-list a:hover{text-decoration:underline}
+
+  /* HCO-77 addition 2: ticker links, card highlight */
+  .tile{scroll-margin-top:12px}
+  .tile:focus{outline:none}
+  .tile.hl{outline:2px solid var(--blue); outline-offset:3px}
+  a.cyc-sym{color:var(--tk); border-color:var(--tk); text-decoration:none}
+  a.cyc-sym:hover{background:color-mix(in srgb, var(--tk) 16%, var(--surface2))}
+
+  /* HCO-77 v2: INVEST TODAY column (ADD and DOUBLE DOWN stages only) */
+  .cyc-inv.none{color:var(--text-faint)}
+  .cyc-ia{font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600; color:var(--tk); background:var(--surface2); border:1px solid var(--tk); border-radius:5px; padding:2px 7px; text-decoration:none; white-space:nowrap}
+  .cyc-ia:hover{background:color-mix(in srgb, var(--tk) 16%, var(--surface2))}
+  .cyc-inv.chips{display:flex; flex-wrap:wrap; gap:5px}
+  /* weekly pace + acted marks */
+  .pace{display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0 2px; padding:6px 8px; border-radius:8px; background:var(--surface2); font-size:12px; color:var(--text-dim)}
+  .pace .pace-old{color:var(--text-faint)}
+  .pace-btn{font:inherit; font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; white-space:nowrap}
+  .pace-btn.on{background:var(--green-bg); color:var(--green); border-color:transparent}
+  #pairNote{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--green-bg); color:var(--green); padding:8px 14px; border-radius:999px; font-size:13px; z-index:50}
 </style>
 </head>
-<body><div class="hco-home" style="padding:8px 14px;font:600 13px system-ui,sans-serif"><a href="../" style="color:#004BA9;text-decoration:none">&#8962; HCO Equities</a></div>
+<body>
+<div class="hco-home"><a href="https://javed-glitch.github.io/hco-equities-dashboard/">⌂ HCO Equities</a></div>
 <header>
   <div class="inner">
     <div>
@@ -188,19 +234,68 @@ const CAT_COLORS = {
   "DOUBLE DOWN":["var(--purple)","var(--purple-bg)"],
 };
 
+// HCO-77: card ids, stable ticker colours, jump-to-card
+function cardId(sym){ return "card-" + String(sym).replace(/[^A-Za-z0-9_-]/g, "_"); }
+// HCO-77 v2: amount to invest today, only for symbols in a DOUBLE DOWN stage (ADD stages are WATCH (ADD) since 2 Dec 2026)
+function isAct(r){ const z = CYCLE_ACTION_MAP[r.stage_name]; return z === "DOUBLE DOWN"; }
+const TK_N = 12;
+function tkHash(s){ let h = 2166136261; for (const ch of s){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % TK_N; }
+// Same ticker -> same colour on every render; only if two tickers in one stage row
+// hash to the same colour does the alphabetically later one take the next free colour.
+function tkClasses(syms){
+  const used = new Set(), out = {};
+  for (const s of [...syms].sort()){
+    let i = tkHash(s);
+    while (used.has(i)) i = (i + 1) % TK_N;
+    used.add(i); out[s] = "tk" + i;
+  }
+  return out;
+}
+function goCard(id){
+  const el = document.getElementById(id);
+  if (!el) return false;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"});
+  el.focus({preventScroll: true});
+  el.classList.add("hl");
+  clearTimeout(el._hl);
+  el._hl = setTimeout(() => el.classList.remove("hl"), 2000);
+  return true;
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-card]");
+  if (a && goCard(a.dataset.card)) e.preventDefault();
+});
+const openBy = new Set();   // which "By symbol" toggles are open, kept across re-renders
+document.addEventListener("toggle", e => {
+  const d = e.target;
+  if (d.dataset && d.dataset.by) d.open ? openBy.add(d.dataset.by) : openBy.delete(d.dataset.by);
+}, true);
+function bySymbol(results, key, which){
+  const rows = results.filter(r => r[key] > 0)
+    .sort((a, b) => b[key] - a[key] || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
+  if (!rows.length) return "";
+  return `<details data-by="${which}" ${openBy.has(which) ? "open" : ""}><summary>By symbol</summary><ul class="by-list">` +
+    rows.map(r => `<li><a href="#${cardId(r.symbol)}" data-card="${cardId(r.symbol)}">${r.symbol}</a><span class="amt">${fmtGBP(r[key])}</span></li>`).join("") +
+    `</ul></details>`;
+}
+
 function buildCycleSummary(results){
-  const byStage = {};
-  for (const r of results) (byStage[r.stage_name] = byStage[r.stage_name] || []).push(r.symbol);
+  const byStage = {}, byRes = {};
+  for (const r of results){ (byStage[r.stage_name] = byStage[r.stage_name] || []).push(r.symbol); byRes[r.symbol] = r; }
 
   const rows = CYCLE_TABLE_ROWS.map(([stage, trigger]) => {
     const cat = CYCLE_ACTION_MAP[stage];
     const [catFg, catBg] = CAT_COLORS[cat];
     const syms = byStage[stage];
+    const tk = syms ? tkClasses(syms) : {};
+    const inv = syms ? syms.filter(x => isAct(byRes[x])) : [];
     return `<div class="cyc-row">
       <div class="cyc-stage">${stage}</div>
       <div class="cyc-trigger mono">${trigger}</div>
       <div class="cyc-cat"><span class="badge" style="background:${catBg};color:${catFg}">${cat}</span></div>
-      <div class="cyc-syms">${syms ? syms.map(s=>`<span class="cyc-sym">${s}</span>`).join("") : ""}</div>
+      <div class="cyc-syms">${syms ? syms.map(s=>`<a class="cyc-sym ${tk[s]}" href="#${cardId(s)}" data-card="${cardId(s)}">${s}</a>`).join("") : ""}</div>
+      ${inv.length ? `<div class="cyc-inv chips">${inv.map(s=>`<a class="cyc-ia ${tk[s]}" href="#${cardId(s)}" data-card="${cardId(s)}" data-inv="${s}">${s} ${fmtGBP(byRes[s].signal_today)}${actedThisWeek(s) ? " ✓" : ""}</a>`).join("")}</div>` : `<div class="cyc-inv none">&ndash;</div>`}
     </div>`;
   }).join("");
 
@@ -208,7 +303,7 @@ function buildCycleSummary(results){
     <h2>Cycle summary</h2>
     <p class="intro">Every stage top to bottom, its real trigger formula, and which category it maps to. Any ticker currently sitting in a stage is listed under it — this is the fastest way to see where everything stands at a glance, before drilling into a ticker's own card below.</p>
     <div class="cyc-head">
-      <div>Stage</div><div>Trigger</div><div>Category</div><div>Tickers here now</div>
+      <div>Stage</div><div>Trigger</div><div>Category</div><div>Tickers here now</div><div>Invest today</div>
     </div>
     ${rows}
   </div>`;
@@ -299,13 +394,14 @@ function buildTile(r){
   const [ovFg, ovBg] = ovColors[ov.status] || ovColors.DENIED;
   const ovLabel = {PERMITTED:"LIMIT ORDER PERMITTED",HIGH_CONVICTION:"HIGH CONVICTION LIMIT",DOUBLE_CONFIRM:"DOUBLE CONFIRMATION",DENIED:"NO OVERRIDE — WAIT"}[ov.status] || "NO OVERRIDE — WAIT";
 
-  return `<div class="tile ${isTrigger?"trigger":""}">
+  return `<div class="tile ${isTrigger?"trigger":""}" id="${cardId(r.symbol)}" tabindex="-1">
     <div class="t-head">
       <div><span class="sym">${r.symbol}</span><span class="px">${cs}${r.close.toFixed(2)}</span></div>
       <div class="pct">${r.pct_from_high.toFixed(1)}% from 52W</div>
     </div>
     <div class="badges">${badges}</div>
     <div class="banner" style="background:${actBg};color:${actFg}">${actTxt}</div>
+    ${paceStrip(r.symbol)}
     <div class="twocol">
       <div class="box">
         <div class="lbl">Core £${r.core_total}</div>
@@ -357,22 +453,115 @@ function buildStagebar(results){
 }
 
 function buildSummary(results){
-  // 2 Dec 2026 (owner): count only real BUY signals, so the tile matches the cards (before it summed every symbol's nominal tranche, HOLD / WAIT and WATCH names included).
+  // 2 Dec 2026 (owner): count only real BUY signals, so the tile and its "By symbol" list match the cards (before it summed every symbol's nominal tranche, HOLD / WAIT and WATCH names included).
   const coreBuys = results.filter(r => (r.core_action||"").includes("BUY"));
+  const tacBuys = results.filter(r => r.tactical_action === "BUY");
   const tc = coreBuys.reduce((s,r)=>s+r.core_signal,0);
-  const tt = results.filter(r => r.tactical_action === "BUY").reduce((s,r)=>s+r.tactical_signal,0);
+  const tt = tacBuys.reduce((s,r)=>s+r.tactical_signal,0);
   const cap = results.length * (results[0]?.core_total + results[0]?.tactical_total || 0);
   const trigs = results.filter(r=>r.tactical_action==="BUY").map(r=>r.symbol);
   const ovActs = results.filter(r=>["PERMITTED","HIGH_CONVICTION","DOUBLE_CONFIRM"].includes((r.override||{}).status)).map(r=>r.symbol);
   const items = [
-    ["Core signals today", fmtGBP(tc) + " · " + coreBuys.length + " names"],
-    ["Tactical signals today", fmtGBP(tt)],
+    ["Core signals today", fmtGBP(tc) + " · " + coreBuys.length + " names", bySymbol(coreBuys, "core_signal", "core")],
+    ["Tactical signals today", fmtGBP(tt), bySymbol(tacBuys, "tactical_signal", "tactical")],
     ["Total capacity", fmtGBP(cap)],
     ["OB overrides active", ovActs.length ? ovActs.join(", ") : "None"],
     ["Tactical triggers", trigs.length ? trigs.join(", ") : "NONE — WAIT"],
   ];
-  return items.map(([l,v]) => `<div class="card"><div class="lbl">${l}</div><div class="val">${v}</div></div>`).join("");
+  return items.map(([l,v,x]) => `<div class="card"><div class="lbl">${l}</div><div class="val">${v}</div>${x || ""}</div>`).join("");
 }
+
+/* ---- Weekly pace and "acted" marks (added 20 Nov 2026) ----
+   cycle_state.json (written by the cloud job, schedule only) says what is due this week; acted marks sit in a small private store,
+   reached with a key stored on this device after opening the private pairing link once. Everything here fails quietly: if either
+   fetch fails the page simply shows no pace line. Marks hold only symbol, week and date. */
+const STATE_URL = "https://raw.githubusercontent.com/javed-glitch/market-scan-gpt-0.01/main/cycle_state.json";
+const ACTED_URL = "https://github-datastore-equitydashboards.netlify.app/api/acted";
+const KEY_NS = "hco.cycle.key.v1", LOCAL_NS = "hco.cycle.local.v1";
+let PACE = null, MARKS = {}, PAIRED = false, SYNC_OK = true, SYNC_WHY = "", LAST_RESULTS = [], PAIR_JUST_DONE = false, PAIR_NOSTORE = false;
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function ukDate(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
+function isoWeek(ds){
+  const [y,m,d] = ds.split("-").map(Number), dt = new Date(Date.UTC(y,m-1,d)), day = (dt.getUTCDay()+6)%7;
+  dt.setUTCDate(dt.getUTCDate()-day+3);
+  const wy = dt.getUTCFullYear(), jan4 = new Date(Date.UTC(wy,0,4));
+  const wk = 1 + Math.round(((dt - jan4)/86400000 - 3 + ((jan4.getUTCDay()+6)%7)) / 7);
+  return wy + "-W" + String(wk).padStart(2,"0");
+}
+function shortDate(ds){ const [y,m,d] = ds.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"}); }
+function localMarks(){ try { return JSON.parse(lsGet(LOCAL_NS) || "{}") || {}; } catch(e){ return {}; } }
+function setLocal(wk, sym, date){
+  const m = localMarks(); m[wk] = m[wk] || {};
+  if (date === null){ delete m[wk][sym]; if (!Object.keys(m[wk]).length) delete m[wk]; } else m[wk][sym] = date;
+  const ks = Object.keys(m).sort(); while (ks.length > 12) delete m[ks.shift()];
+  lsSet(LOCAL_NS, JSON.stringify(m));
+}
+function actedThisWeek(sym){
+  const wk = isoWeek(ukDate());
+  const src = (PAIRED && SYNC_OK) ? MARKS : localMarks();
+  return (src[wk] && src[wk][sym]) || null;
+}
+function fetchT(url, opts, ms){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 6000);
+  return fetch(url, Object.assign({signal: c.signal, cache: "no-store"}, opts || {})).finally(() => clearTimeout(t));
+}
+function pairFromHash(){
+  const m = /(?:^|[#&])pair=([A-Za-z0-9_-]{20,128})/.exec(location.hash || "");
+  if (!m) return;
+  lsSet(KEY_NS, m[1]); PAIR_JUST_DONE = true; PAIR_NOSTORE = (lsGet(KEY_NS) !== m[1]);
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+}
+async function loadPace(){
+  const key = lsGet(KEY_NS); PAIRED = !!key; SYNC_WHY = "";
+  const st = fetchT(STATE_URL + "?t=" + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);
+  const mk = key ? fetchT(ACTED_URL, {headers: {"x-key": key}}).then(async r => {
+      if (r.status === 401){ lsDel(KEY_NS); PAIRED = false; SYNC_WHY = "key rejected"; return null; }
+      if (!r.ok){ SYNC_WHY = "store error " + r.status; return null; }
+      return r.json(); }).catch(() => { SYNC_WHY = "can't reach the store"; return null; }) : Promise.resolve(null);
+  const [s, m] = await Promise.all([st, mk]);
+  PACE = (s && s.symbols) ? s : null;
+  if (m && m.marks){ MARKS = m.marks; SYNC_OK = true; lsDel(LOCAL_NS); }   // synced: drop any old marks saved only on this device
+  else if (key && PAIRED){ SYNC_OK = false; if (!SYNC_WHY) SYNC_WHY = "no reply from the store"; }
+}
+function paceStrip(sym){
+  const p = PACE && PACE.symbols && PACE.symbols[sym];
+  if (!p) return "";
+  const wk = isoWeek(ukDate()), a = actedThisWeek(sym);
+  const planned = (p.plannedCore || 0) + (p.plannedTactical || 0), cap = (p.capCore || 0) + (p.capTactical || 0);
+  const due = p.dueThisWeek ? p.dueThisWeek.total : 0;
+  let msg;
+  if (p.status === "paused") msg = "Paused: not in a DOUBLE DOWN stage today";
+  else if (p.status === "capped") msg = `Cap reached · planned ${fmtGBP(planned)} of ${fmtGBP(cap)}`;
+  else msg = `Week ${p.weeksActive} in this stage · due this week ${fmtGBP(due)} · planned ${fmtGBP(planned)} of ${fmtGBP(cap)}`;
+  if (PACE.week && PACE.week !== wk) msg += ` <span class="pace-old">(schedule from ${PACE.asOf ? PACE.asOf.slice(0,10) : "earlier"})</span>`;
+  const where = !PAIRED ? " · this device" : (!SYNC_OK ? " · not synced" + (SYNC_WHY ? " (" + SYNC_WHY + ")" : "") : "");
+  const btn = a ? `<button type="button" class="pace-btn on" data-sym="${sym}" title="Tap to undo">Acted ✓ ${shortDate(a)}${where}</button>`
+                : `<button type="button" class="pace-btn" data-sym="${sym}">Mark acted${where}</button>`;
+  return `<div class="pace" data-pace="${sym}"><span>${msg}</span>${btn}</div>`;
+}
+function refreshPace(){
+  document.querySelectorAll(".pace[data-pace]").forEach(el => { el.outerHTML = paceStrip(el.getAttribute("data-pace")); });
+  const cs = document.getElementById("cycleSummary");
+  if (cs && LAST_RESULTS.length) cs.innerHTML = buildCycleSummary(LAST_RESULTS);
+}
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest && ev.target.closest(".pace-btn");
+  if (!b) return;
+  ev.preventDefault();
+  const sym = b.getAttribute("data-sym"), wk = isoWeek(ukDate()), was = actedThisWeek(sym), date = was ? null : ukDate();
+  setLocal(wk, sym, date);
+  if (PAIRED){
+    try {
+      const r = await fetchT(ACTED_URL, {method: "PUT", headers: {"x-key": lsGet(KEY_NS), "content-type": "application/json"}, body: JSON.stringify({symbol: sym, week: wk, date: date})});
+      if (r.ok){ const j = await r.json(); if (j && j.marks) MARKS = j.marks; SYNC_OK = true; } else SYNC_OK = false;
+    } catch(e){ SYNC_OK = false; }
+  }
+  refreshPace();
+});
+pairFromHash();
+window.addEventListener("hashchange", () => { pairFromHash(); if (PAIR_JUST_DONE) load(); });   // pairing link opened in a tab that already has the dashboard
 
 async function load(){
   document.getElementById("status").style.display = "block";
@@ -385,6 +574,8 @@ async function load(){
     const data = await res.json();
     const results = data.results || [];
     if (!results.length) throw new Error("No results in feed");
+    LAST_RESULTS = results;
+    try { await loadPace(); } catch(e){}
 
     document.getElementById("genAt").textContent = "Generated " + data.generated_at;
     document.getElementById("stagebar").innerHTML = buildStagebar(results);
@@ -393,6 +584,13 @@ async function load(){
     document.getElementById("cycleSummary").innerHTML = buildCycleSummary(results);
     document.getElementById("grid").innerHTML = results.map(buildTile).join("");
     document.getElementById("status").style.display = "none";
+    if (PAIR_JUST_DONE){ PAIR_JUST_DONE = false; const n = document.createElement("div"); n.id = "pairNote"; const okp = PAIRED && SYNC_OK;
+      n.textContent = okp ? "Paired: acted marks now sync across your devices"
+        : PAIR_NOSTORE ? "This browser would not save the pairing key (private mode?). Use a normal tab."
+        : SYNC_WHY === "key rejected" ? "Pairing link not accepted: the key was rejected. Ask for a fresh link."
+        : "Key saved, but " + (SYNC_WHY || "the store did not answer") + ". Marks stay on this device until it syncs.";
+      if (!okp){ n.style.background = "var(--amber-bg)"; n.style.color = "var(--amber)"; }
+      document.body.appendChild(n); setTimeout(() => n.remove(), 6000); }
   } catch (e) {
     document.getElementById("status").textContent = "Couldn't load dashboard data: " + e.message;
   }
