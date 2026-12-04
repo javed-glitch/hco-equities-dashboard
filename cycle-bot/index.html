@@ -183,6 +183,11 @@
   .st{display:inline-block; padding:2px 8px; border-radius:99px; font:600 11px 'IBM Plex Sans',system-ui,sans-serif}
   .st.g{background:var(--green-bg); color:var(--green)} .st.a{background:var(--amber-bg); color:var(--amber)} .st.r{background:var(--red-bg); color:var(--red)} .st.n{background:var(--surface2); color:var(--text-dim)}
   .scr-note{color:var(--text-faint); font-size:11.5px; line-height:1.5; margin:0 0 14px}
+
+  .ind.srn{background:var(--amber-bg); box-shadow:inset 0 0 0 1px var(--amber)} .ind.srn .val,.ind.srn .sub{color:var(--amber)}
+  .srx{margin:8px 0 0; padding:6px 9px; border-radius:7px; font-size:11.5px; line-height:1.4}
+  .srx.support{background:var(--green-bg); color:var(--green)}
+  .srx.near{background:var(--amber-bg); color:var(--amber)}
 </style>
 </head>
 <body>
@@ -342,14 +347,24 @@ function priceZone(r){
 }
 const PZ_COLORS = {good:["var(--green-bg)","var(--green)"], calm:["var(--blue-bg)","var(--blue)"], warn:["var(--amber-bg)","var(--amber)"], bad:["var(--red-bg)","var(--red)"]};
 function srState(r){
-  // S/R tile colour (owner, 2 Dec 2026): green when price is in the bottom 20% of its support-resistance range or below support, red in the top 20%. Same rule as cycle_bot.py sr_state().
-  if (r.sr_state !== undefined && r.sr_state !== null) return r.sr_state;
+  // S/R tile colour (owner, 4 Dec 2026): by distance above support. Green = at support (below it, or within 1% above). Amber = within 5% above. Red = top 20% of the range, as before.
   const s = r.sup, h = r.res, c = r.close;
-  if (!(h > s)) return null;
+  if (!(s > 0) || !(h > s)) return null;
+  const dist = (c / s - 1) * 100;
+  if (c < s || dist <= 1) return "support";
+  if (dist <= 5) return "near";
   const pos = (c - s) / (h - s) * 100;
-  if (c < s || pos <= 20) return "support";
   if (pos >= 80) return "resistance";
   return null;
+}
+function srReact(r, sr){
+  // How to read price at / near support, by stage (display only; the rules are the bot's own).
+  const z = CYCLE_ACTION_MAP[r.stage_name] || "";
+  const head = (sr === "support" ? "At support" : ((r.close / r.sup - 1) * 100).toFixed(1) + "% above support") + " \u00b7 " + r.stage_name + ": ";
+  if (z === "DOUBLE DOWN") return head + "Double Down stage, so the bot's 2x tranche applies. This is the setup the rules are built for.";
+  if (z === "WATCH (ADD)") return head + "watch-only stage. Wait for Anger or Capitulation before buying; a close under support breaks the idea.";
+  if (z === "TRIM") return head + "trim stage, not a buy. Watch for a break under support.";
+  return head + (r.above_200ma ? "uptrend pullback: the bot's buy-the-dip tranche is the reaction." : r.fell ? "no bot buy in this stage. The oversold gate has already fired, so a small starter is the most it supports; add only in the Anger zone. A close under support means wait." : "no bot buy in this stage and the oversold gate has not fired. Wait for it and the Anger zone rather than catching it early; a close under support means wait.");
 }
 function actionNow(r){
   if ((r.cycle_zone||"").startsWith("WATCH")) return ["WATCH (ADD)","var(--blue-bg)","var(--blue)"];
@@ -436,8 +451,9 @@ function buildTile(r){
       <div class="ind"><div class="lbl">RSI</div><div class="val">${r.rsi}</div></div>
       <div class="ind"><div class="lbl">MACD</div><div class="val">${(r.macd_text||"").includes("Bullish")?"Bullish":"Bearish"}</div><div class="sub">${(r.macd_text||"").includes("rising")?"rising":"falling"}</div></div>
       <div class="ind"><div class="lbl">200MA</div><div class="val">${cs}${Math.round(r.ma200)}</div></div>
-      ${(() => { const sr = srState(r); return `<div class="ind${sr==="support"?" srg":sr==="resistance"?" srr":""}"><div class="lbl">S/R</div><div class="val">${Math.round(r.sup)}/${Math.round(r.res)}</div>${sr?`<div class="sub">${sr==="support"?"Near support":"Near resistance"}</div>`:""}</div>`; })()}
+      ${(() => { const sr = srState(r); return `<div class="ind${sr==="support"?" srg":sr==="near"?" srn":sr==="resistance"?" srr":""}"><div class="lbl">S/R</div><div class="val">${Math.round(r.sup)}/${Math.round(r.res)}</div>${sr?`<div class="sub">${sr==="support"?"At support":sr==="near"?((r.close/r.sup-1)*100).toFixed(1)+"% above support":"Near resistance"}</div>`:""}</div>`; })()}
     </div>
+    ${(() => { const sr = srState(r); return (sr === "support" || sr === "near") ? `<div class="srx ${sr}">${srReact(r, sr)}</div>` : ""; })()}
     <div class="bar52">52W: -20% ${r.lvl20} &nbsp; -30% ${r.lvl30} &nbsp; -40% ${r.lvl40}</div>
     <div class="pmap">
       <div class="h">Psychology price map</div>
@@ -588,6 +604,7 @@ const FILTERS = [
   ["deep",  "In / below Capitulation",  r => ["In Capitulation zone","Below Capitulation"].includes(zoneOf(r))],
   ["panic", "Panic zone or deeper",     r => ["In Panic zone","Panic-Capit. gap","In Capitulation zone","Below Capitulation"].includes(zoneOf(r))],
   ["fell",  "Oversold gate passed",     r => r.fell === true],
+  ["sr",    "At / near support (5%)",   r => ["support","near"].includes(srState(r))],
   ["dd",    "Double Down stage",        r => isAct(r)],
 ];
 let FILTER = lsGet("hco.cycle.filter.v1") || "all";
@@ -608,8 +625,8 @@ function renderScreen(){
   const rows = results.filter(cur).slice().sort((a,b) => a.pct_from_high - b.pct_from_high);
   let table = "";
   if (FILTER !== "all"){
-    table = rows.length ? `<div class="scr-wrap"><table class="scr"><thead><tr><th>Symbol</th><th>Price</th><th>From high</th><th>4H RSI</th><th>Oversold gate</th><th>200-day</th><th>Setup</th></tr></thead><tbody>` +
-      rows.map(r => { const [t,c,why] = setupOf(r); const cs = /USD|\$/.test(r.csym || "") ? "$" : /GBP|£/.test(r.csym || "") ? "£" : (r.csym || ""); return `<tr><td class="sy"><a href="#${cardId(r.symbol)}" onclick="goCard('${cardId(r.symbol)}');return false">${r.symbol}</a></td><td>${cs}${Number(r.close).toLocaleString("en-GB",{maximumFractionDigits:2})}</td><td>${r.pct_from_high.toFixed(0)}%</td><td>${Number(r.rsi).toFixed(0)}</td><td>${r.fell ? "yes" : "no"}</td><td>${r.ma200 ? (r.above_200ma ? "above" : "below") : "n/a"}</td><td><span class="st ${c}" title="${why}">${t}</span></td></tr>`; }).join("") +
+    table = rows.length ? `<div class="scr-wrap"><table class="scr"><thead><tr><th>Symbol</th><th>Price</th><th>From high</th><th>4H RSI</th><th>Oversold gate</th><th>200-day</th><th>To support</th><th>Setup</th></tr></thead><tbody>` +
+      rows.map(r => { const [t,c,why] = setupOf(r); const cs = /USD|\$/.test(r.csym || "") ? "$" : /GBP|£/.test(r.csym || "") ? "£" : (r.csym || ""); return `<tr><td class="sy"><a href="#${cardId(r.symbol)}" onclick="goCard('${cardId(r.symbol)}');return false">${r.symbol}</a></td><td>${cs}${Number(r.close).toLocaleString("en-GB",{maximumFractionDigits:2})}</td><td>${r.pct_from_high.toFixed(0)}%</td><td>${Number(r.rsi).toFixed(0)}</td><td>${r.fell ? "yes" : "no"}</td><td>${r.ma200 ? (r.above_200ma ? "above" : "below") : "n/a"}</td><td>${r.sup > 0 ? ((r.close / r.sup - 1) * 100).toFixed(1) + "%" : "\u2013"}</td><td><span class="st ${c}" title="${why}">${t}</span></td></tr>`; }).join("") +
       `</tbody></table></div><div class="scr-note">Sorted deepest first. <b>Still falling</b>: 4H RSI 35 or under. <b>Washout, bouncing</b>: the oversold gate fired and RSI has recovered but is not over 55. <b>Already bounced</b>: RSI over 55. <b>No washout yet</b>: the gate has not fired. Price zone is distance from the card's own price map; it says how far the price has fallen, not whether the selling is over.</div>`
       : `<div class="scr-note">No symbols match this filter today.</div>`;
   }
