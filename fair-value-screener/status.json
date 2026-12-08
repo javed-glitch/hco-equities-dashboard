@@ -1,10 +1,10 @@
 {
  "valuation": {
-  "lastRunAt": 1796084005237,
-  "ok": true,
+  "lastRunAt": 1796690436221,
+  "ok": false,
   "lastOkAt": 1796084005237,
   "count": 115,
-  "note": ""
+  "note": "only 0 usable symbols (need 100)"
  },
  "cycle": {
   "lastRunAt": 1796414496449,
