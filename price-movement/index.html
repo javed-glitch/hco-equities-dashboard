@@ -181,10 +181,16 @@ function yxbSmall(b,f){
   if(!b||!b.yxb_state)return "";
   var cls={AT:"at",NEAR:"near",EXCEEDED:"exc",BELOW:"low"}[b.yxb_status]||"";
   var txt;
-  if(b.yxb_state==="none")txt="YXB none: yellow stays under blue for 8 bars if price holds";
+  var sg=function(v){return (v>=0?"+":"")+v.toFixed(1)+"%"};
+  if((b.yxb_state==="none"||(b.yxb_state==="pending"&&b.yxb_bars>=4))&&b.yxb_need3!=null)txt="YXB cross needs "+f(b.yxb_need3)+" held 3 bars ("+sg(b.yxb_need3_gap)+"); one bar needs "+f(b.yxb_need1)+" ("+sg(b.yxb_need1_gap)+")";
+  else if(b.yxb_state==="none")txt="YXB none: yellow stays under blue for 8 bars if price holds";
   else if(b.yxb==null)return "";
+  else if(b.yxb_state==="pending"&&b.yxb_status==="EXCEEDED"&&b.yxb_bars===1)txt="YXB "+f(b.yxb)+" EXCEEDED "+sg(b.yxb_gap)+" &middot; CROSS DUE next close if price holds over "+f(b.yxb);
   else if(b.yxb_state==="pending")txt="YXB "+f(b.yxb)+" "+b.yxb_status+" "+(b.yxb_gap>=0?"+":"")+b.yxb_gap.toFixed(1)+"% &middot; cross in "+b.yxb_bars+" bar"+(b.yxb_bars===1?"":"s");
-  else txt="YXB "+f(b.yxb)+" CROSSED "+(b.yxb_bars===0?"on the last bar":b.yxb_bars+" bar"+(b.yxb_bars===1?"":"s")+" ago")+" &middot; price "+(b.yxb_gap>=0?"+":"")+b.yxb_gap.toFixed(1)+"% from it";
+  else{var ago=(b.yxb_bars===0?"on the last bar":b.yxb_bars+" bar"+(b.yxb_bars===1?"":"s")+" ago");
+    if(b.yxb_under_yellow){var t2=b.yxb_down_bars?("yellow drops back under blue "+(b.yxb_down_bars===1?"at the next close":"in "+b.yxb_down_bars+" bars")+" if price holds"+(b.yxb_down_need!=null?("; "+(b.yxb_down_bars===1?"a close":"closes held")+" over "+f(b.yxb_down_need)+" ("+sg(b.yxb_down_need_gap)+")"+(b.yxb_down_bars===1?" stops it":" for "+b.yxb_down_bars+" bars stop it")):"")):"yellow still over blue for now";
+      txt="YXB "+f(b.yxb)+" crossed up "+ago+", now FAILING &middot; price under yellow"+(b.yxb_sma5!=null?" "+f(b.yxb_sma5):"")+" &middot; "+t2;}
+    else txt="YXB "+f(b.yxb)+" crossed up "+ago+", HOLDING &middot; price over yellow &middot; "+sg(b.yxb_gap)+" from the cross level";}
   return '<small class="yxb '+cls+'" title="Where the 5-bar SMA (yellow) crosses up through the 10-bar SMA (blue), if price holds its last close">'+txt+'</small>';
 }
 function smaChip(p,sg){
