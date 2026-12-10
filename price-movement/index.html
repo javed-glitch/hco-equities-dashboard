@@ -74,7 +74,7 @@ td.sig{text-align:left}
 .pill.buy{background:var(--buy-bg);color:var(--buy)}.pill.trim{background:var(--trim-bg);color:var(--trim)}.pill.hold{color:var(--flat);font-weight:600;padding-left:0}
 .sub{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:2px}
 .sma{display:block;margin-top:5px;font-size:11px;font-weight:700;border-radius:6px;padding:3px 6px;width:max-content;max-width:165px;white-space:normal;line-height:1.3;border:1px solid}
-.sma small{display:block;font-weight:500;opacity:.85}
+.sma small{display:block;font-weight:500;opacity:.85}.sma small.yxb{margin-top:3px;font-weight:700;opacity:1}.sma small.yxb.at{color:#0b5a2e}.sma small.yxb.near{color:#27428c}.sma small.yxb.exc{color:#7a4b00}.sma small.yxb.low{color:#666}
 .sma.wait{background:#fff4d6;color:#7a4b00;border-color:#f0c36a}.sma.rec{background:#dcf5e6;color:#0b5a2e;border-color:#6fcf97}.sma.ab{background:#e8eefc;color:#27428c;border-color:#9db4ee}
 @media(prefers-color-scheme:dark){.sma.wait{background:#3a2c08;color:#f5c869;border-color:#7a5a12}.sma.rec{background:#0d3220;color:#7ee0a4;border-color:#1e7a46}.sma.ab{background:#16213f;color:#9db4ee;border-color:#34498a}}
 .pm tr.grp td{position:sticky;top:calc(var(--hh,44px) - 2px);z-index:2}
@@ -176,13 +176,25 @@ var REG="https://javed-glitch.github.io/hco-symbols/symbols.json";
 var CYC="https://javed-glitch.github.io/market-scan-gpt-0.01/cycle_data.json";
 // Stage colours copied from the cycle dashboard (market-scan cycle_bot.py STAGE_COLORS).
 var STAGE_COLORS={Hope:["#9FE1CB","#085041"],Optimism:["#5DCAA5","#04342C"],Belief:["#3266AD","#E6F1FB"],Thrill:["#185FA5","#E6F1FB"],Euphoria:["#7F77DD","#EEEDFE"],Complacency:["#AFA9EC","#26215C"],Anxiety:["#FAC775","#412402"],Denial:["#EF9F27","#3A2000"],Panic:["#F0997B","#4A1B0C"],Capitulation:["#D85A30","#FAECE7"],Anger:["#E24B4A","#FCEBEB"],Depression:["#A32D2D","#FCEBEB"],Disbelief:["#888780","#F1EFE8"]};
+function yxbSmall(b,f){
+  // YXB = where the yellow 5-bar SMA crosses up through the blue 10-bar SMA on the 4H chart (assumes price holds its last close). AT within 1%, NEAR within 3% below, EXCEEDED more than 1% above, BELOW more than 3% under.
+  if(!b||!b.yxb_state)return "";
+  var cls={AT:"at",NEAR:"near",EXCEEDED:"exc",BELOW:"low"}[b.yxb_status]||"";
+  var txt;
+  if(b.yxb_state==="none")txt="YXB none: yellow stays under blue for 8 bars if price holds";
+  else if(b.yxb==null)return "";
+  else if(b.yxb_state==="pending")txt="YXB "+f(b.yxb)+" "+b.yxb_status+" "+(b.yxb_gap>=0?"+":"")+b.yxb_gap.toFixed(1)+"% &middot; cross in "+b.yxb_bars+" bar"+(b.yxb_bars===1?"":"s");
+  else txt="YXB "+f(b.yxb)+" CROSSED "+(b.yxb_bars===0?"on the last bar":b.yxb_bars+" bar"+(b.yxb_bars===1?"":"s")+" ago")+" &middot; price "+(b.yxb_gap>=0?"+":"")+b.yxb_gap.toFixed(1)+"% from it";
+  return '<small class="yxb '+cls+'" title="Where the 5-bar SMA (yellow) crosses up through the 10-bar SMA (blue), if price holds its last close">'+txt+'</small>';
+}
 function smaChip(p,sg){
   var b=p.b4;if(!b||!(sg.act==="buy"||p.zone==="DOUBLE DOWN"))return null;
   var k=p.k,f=function(v){return money(p.cur,v*k,2)},up=b.last*k;
+  var yx=yxbSmall(b,f);
   var t=b.t?' title="4H bar to '+b.t.replace("T"," ")+' (exchange time)"':"";
-  if(!b.above)return {c:"wait",s:"WAIT",h:'<span class="sma wait"'+t+'>WAIT &middot; 4H close above '+f(b.trig)+'<small>'+((b.trig/b.last-1)*100>=0?"+":"")+((b.trig/b.last-1)*100).toFixed(1)+'% from last close &middot; 5-bar SMA '+f(b.sma)+'</small></span>',short:"WAIT "+f(b.trig)};
-  if(b.run===1)return {c:"rec",s:"RECLAIMED",h:'<span class="sma rec"'+t+'>RECLAIMED &middot; first 4H close above<small>5-bar SMA '+f(b.sma)+' &middot; last 4H close '+f(b.last)+'</small></span>',short:"RECLAIMED"};
-  return {c:"ab",s:"ABOVE",h:'<span class="sma ab"'+t+'>ABOVE 5-bar SMA &middot; '+b.run+' bars (late)<small>5-bar SMA '+f(b.sma)+' &middot; price '+((b.last/b.sma-1)*100>=0?"+":"")+((b.last/b.sma-1)*100).toFixed(1)+'% over it</small></span>',short:"ABOVE "+b.run+" bars"};
+  if(!b.above)return {c:"wait",s:"WAIT",h:'<span class="sma wait"'+t+'>WAIT &middot; 4H close above '+f(b.trig)+'<small>'+((b.trig/b.last-1)*100>=0?"+":"")+((b.trig/b.last-1)*100).toFixed(1)+'% from last close &middot; 5-bar SMA '+f(b.sma)+'</small>'+yx+'</span>',short:"WAIT "+f(b.trig)};
+  if(b.run===1)return {c:"rec",s:"RECLAIMED",h:'<span class="sma rec"'+t+'>RECLAIMED &middot; first 4H close above<small>5-bar SMA '+f(b.sma)+' &middot; last 4H close '+f(b.last)+'</small>'+yx+'</span>',short:"RECLAIMED"};
+  return {c:"ab",s:"ABOVE",h:'<span class="sma ab"'+t+'>ABOVE 5-bar SMA &middot; '+b.run+' bars (late)<small>5-bar SMA '+f(b.sma)+' &middot; price '+((b.last/b.sma-1)*100>=0?"+":"")+((b.last/b.sma-1)*100).toFixed(1)+'% over it</small>'+yx+'</span>',short:"ABOVE "+b.run+" bars"};
 }
 function getJ(u){return fetch(u,{cache:"no-store"}).then(function(r){return r.json()})}
 Promise.all([getJ(REG),getJ(SRC),getJ(CYC).catch(function(){return null})]).then(function(a){
