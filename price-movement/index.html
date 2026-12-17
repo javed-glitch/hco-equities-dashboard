@@ -61,6 +61,7 @@ table.pm{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numer
 .optp input{margin:0;width:18px;height:18px;accent-color:var(--brand)}
 .tools button{font:600 12px/1 inherit;font-family:inherit;color:var(--brand);background:var(--soft);border:0;border-radius:8px;padding:7px 12px;cursor:pointer}
 .pm td.ups{font-weight:600}
+.tchg{display:block;font-size:10px;font-weight:600;line-height:1.3;white-space:nowrap}.tchg.down{color:#b3261e}.tchg.up{color:#1b7f3b}
 .tag{margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--brand);background:var(--soft);border-radius:99px;padding:1px 7px}
 .up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--flat)}
 .hot{background:var(--trim-bg);color:var(--trim);border-radius:4px;padding:1px 4px}
@@ -115,7 +116,7 @@ footer{margin-top:22px;color:var(--muted);font-size:13px}
 <details class="card" id="ent" style="margin-top:16px"><summary>Entries and exits: the price that triggers each step</summary>
 <div class="note" id="entNote"></div>
 <div class="scroll" style="max-height:none"><table class="pm" id="entT"></table></div></details>
-<footer><details class="card"><summary>How to read this page</summary><div class="note">Prices from Yahoo Finance, as of each scan. <b>WAIT / RECLAIMED / ABOVE</b> (on buy and ADD rows) reads the 4H 5-bar SMA, with 4H bars built from Yahoo hourly data: WAIT = the last 4H bar is below its SMA, so deploy on a 4H close above the price shown; RECLAIMED = the latest 4H bar is the first close above it; ABOVE = above for several bars, so late. It is not the daily 5-day gate quant uses, and your chart is the reference. <b>FELL / STOPPED</b> (Cycle column, on the same rows): FELL = daily RSI was under 35 (ETFs 40) at some point in the last 10 sessions, so there was a real fall first (quant&rsquo;s oversold gate); STOPPED = the 4H bar has reclaimed its 5-bar SMA (the same test as the chip); CONFIRMED = both. STOPPED is an earlier, looser bounce read than quant&rsquo;s daily-close confirmation. The Cycle stage itself comes from the market-scan bot, which reads RSI on 4H bars, so its stage can differ from quant&rsquo;s daily-RSI stage. Targets are analyst consensus. <b>Cycle</b> is the market-scan cycle stage, shown as published; a dash means that symbol isn't in the cycle scan yet. Symbols come from the shared <b>hco-symbols</b> list; &ldquo;Gap&rdquo; means the symbol is in the registry but the Options Gravity scan doesn't cover it yet. <b>30% Entry</b> is the price at which a +30% gain would reach the 52-week high (or the analyst target). Highlighted price/entry cells mean the price is already below that entry. <b>Upside to Tgt</b> is the analyst target over the current price; <b>Per £1,000</b> is that upside applied to £1,000 (a % figure, so currency-neutral). Satellite, swing and core stocks also follow their own rules elsewhere; this table is the simple monthly-move view. Data is for research, not advice.</div></details></footer>
+<footer><details class="card"><summary>How to read this page</summary><div class="note">Prices from Yahoo Finance, as of each scan. <b>WAIT / RECLAIMED / ABOVE</b> (on buy and ADD rows) reads the 4H 5-bar SMA, with 4H bars built from Yahoo hourly data: WAIT = the last 4H bar is below its SMA, so deploy on a 4H close above the price shown; RECLAIMED = the latest 4H bar is the first close above it; ABOVE = above for several bars, so late. It is not the daily 5-day gate quant uses, and your chart is the reference. <b>FELL / STOPPED</b> (Cycle column, on the same rows): FELL = daily RSI was under 35 (ETFs 40) at some point in the last 10 sessions, so there was a real fall first (quant&rsquo;s oversold gate); STOPPED = the 4H bar has reclaimed its 5-bar SMA (the same test as the chip); CONFIRMED = both. STOPPED is an earlier, looser bounce read than quant&rsquo;s daily-close confirmation. The Cycle stage itself comes from the market-scan bot, which reads RSI on 4H bars, so its stage can differ from quant&rsquo;s daily-RSI stage. Targets are analyst consensus; when a target moves by 0.1% or more the cell shows the last change, from and to, with its date (tracked from the first board run after 17 Dec 2026). <b>Cycle</b> is the market-scan cycle stage, shown as published; a dash means that symbol isn't in the cycle scan yet. Symbols come from the shared <b>hco-symbols</b> list; &ldquo;Gap&rdquo; means the symbol is in the registry but the Options Gravity scan doesn't cover it yet. <b>30% Entry</b> is the price at which a +30% gain would reach the 52-week high (or the analyst target). Highlighted price/entry cells mean the price is already below that entry. <b>Upside to Tgt</b> is the analyst target over the current price; <b>Per £1,000</b> is that upside applied to £1,000 (a % figure, so currency-neutral). Satellite, swing and core stocks also follow their own rules elsewhere; this table is the simple monthly-move view. Data is for research, not advice.</div></details></footer>
 </div>
 <script>
 // Ladder: thresholds on the 1-month move, applied to the % of the CURRENT HOLDING.
@@ -211,6 +212,8 @@ function smaChip(p,sg){
   if(b.run===1)return {c:"rec",s:"RECLAIMED",h:'<span class="sma rec"'+t+'>RECLAIMED &middot; first 4H close above<small>5-bar SMA '+f(b.sma)+' &middot; last 4H close '+f(b.last)+'</small>'+yx+'</span>',short:"RECLAIMED"};
   return {c:"ab",s:"ABOVE",h:'<span class="sma ab"'+t+'>ABOVE 5-bar SMA &middot; '+b.run+' bars (late)<small>5-bar SMA '+f(b.sma)+' &middot; price '+((b.last/b.sma-1)*100>=0?"+":"")+((b.last/b.sma-1)*100).toFixed(1)+'% over it</small>'+yx+'</span>',short:"ABOVE "+b.run+" bars"};
 }
+function tgtNote(p){var c=p.tchg;if(!c||!p.tgt)return "";var d=new Date(c.date+"T12:00:00"),ds=d.getDate()+" "+d.toLocaleString("en-GB",{month:"short"});
+  return '<span class="tchg '+c.dir+'" title="Analyst target changed on '+c.date+': from '+money(p.cur,c.from,0).replace(/<[^>]*>/g,"")+' to '+money(p.cur,c.to,0).replace(/<[^>]*>/g,"")+'">'+(c.dir==="down"?"&darr; cut":"&uarr; raised")+' '+ds+'<br>was '+money(p.cur,c.from,0)+" ("+(c.pct>=0?"+":"")+c.pct.toFixed(1)+"%)</span>"}
 function getJ(u){return fetch(u,{cache:"no-store"}).then(function(r){return r.json()})}
 Promise.all([getJ(REG),getJ(SRC),getJ(CYC).catch(function(){return null})]).then(function(a){
   var reg=a[0],raw=a[1],cyc={};
@@ -221,7 +224,7 @@ Promise.all([getJ(REG),getJ(SRC),getJ(CYC).catch(function(){return null})]).then
     var p=(raw.P||[]).filter(function(x){return x.sym===(e.yahoo||e.sym)})[0];
     var k=e.pence?0.01:1,c=cyc[e.sym];
     D.rows.push({sym:e.sym,group:e.group,dg:(e.group==="Swing-eligible"||e.group==="Watch")?"Discretionary":e.group,cur:e.ccy,scanned:!!p,stage:c&&c.stage_name,zone:c&&c.cycle_zone,fell:c?c.fell:null,fellMin:c&&c.fell_min_rsi,fellThr:c&&c.fell_thr,
-      last:p&&p.last*k,hi:p&&p.hi*k,tgt:p&&p.tgt,r:p?p.r:{},b4:p&&p.b4,k:k});
+      last:p&&p.last*k,hi:p&&p.hi*k,tgt:p&&p.tgt,tchg:p&&p.tchg,r:p?p.r:{},b4:p&&p.b4,k:k});
   });
   return D;
 }).then(function(D){
@@ -247,7 +250,7 @@ Promise.all([getJ(REG),getJ(SRC),getJ(CYC).catch(function(){return null})]).then
       '<td class="sig">'+pill+(chip?chip.h:"")+'</td><td>'+cyc(p,chip)+'</td>'+
       '<td'+(d1?' class="dipc"':"")+'>'+money(p.cur,p.last,dp)+'</td><td>'+money(p.cur,p.hi,0)+'</td>'+
       '<td'+(p.last<e1?' class="dipc"':"")+'>'+money(p.cur,e1,0)+'</td>'+
-      '<td>'+(p.tgt?money(p.cur,p.tgt,0):"—")+'</td>'+
+      '<td>'+(p.tgt?money(p.cur,p.tgt,0):"—")+tgtNote(p)+'</td>'+
       '<td class="ups '+upCls+'">'+(up===null?"—":(up>=0?"+":"-")+Math.abs(up).toFixed(1)+"%")+'</td>'+
       '<td class="ups '+upCls+'">'+(up===null?"—":(up>=0?"+":"-")+"&pound;"+Math.abs(up*10).toFixed(0))+'</td>'+
       '<td'+(e2!==null&&p.last<e2?' class="dipc"':"")+'>'+(e2!==null?money(p.cur,e2,0):"—")+"</td>"+
