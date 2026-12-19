@@ -188,6 +188,32 @@
   .srx{margin:8px 0 0; padding:6px 9px; border-radius:7px; font-size:11.5px; line-height:1.4}
   .srx.support{background:var(--green-bg); color:var(--green)}
   .srx.near{background:var(--amber-bg); color:var(--amber)}
+
+  /* Flight path (18 Dec 2026): typical market-cycle round per symbol and where each is now */
+  .fl-intro{color:var(--text-dim); font-size:12.5px; line-height:1.6; max-width:820px; margin:0 0 8px}
+  .fl-warn{background:var(--amber-bg); color:var(--amber); border-radius:8px; padding:8px 11px; font-size:12px; line-height:1.55; margin:0 0 12px; max-width:820px}
+  .fl-legend{display:flex; flex-wrap:wrap; gap:6px 16px; color:var(--text-dim); font-size:11.5px; margin:0 0 10px}
+  .fl-legend i{display:inline-block; vertical-align:middle; margin-right:5px}
+  .fl-bar{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 10px; font-size:12px; color:var(--text-dim)}
+  .fl-bar select{background:var(--surface2); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:4px 8px; font-size:12px}
+  .fl-row{padding:12px 0 14px; border-top:1px solid var(--border)}
+  .fl-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin-bottom:8px}
+  .fl-head b{font-size:14px}
+  .fl-sub{color:var(--text-faint); font-size:11.5px}
+  .fl-tag{font-size:10.5px; font-weight:600; border-radius:5px; padding:1px 6px}
+  .fl-tag.solid{background:var(--green-bg); color:var(--green)}
+  .fl-tag.fair{background:var(--blue-bg); color:var(--blue)}
+  .fl-tag.low{background:var(--amber-bg); color:var(--amber)}
+  .fl-track{position:relative; height:12px; border-radius:6px; background:var(--surface2); display:flex; margin:4px 7px 8px}
+  .fl-seg{height:100%} .fl-seg.r{background:var(--red-bg); border-radius:6px 0 0 6px} .fl-seg.g{background:var(--green-bg); border-radius:0 6px 6px 0}
+  .fl-mk{position:absolute; top:-5px; transform:translateX(-50%)}
+  .fl-low{width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent; border-top:10px solid var(--red); top:-9px}
+  .fl-now{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid var(--surface); box-shadow:0 0 0 1px var(--blue); top:-2px}
+  .fl-now.over{background:var(--amber); box-shadow:0 0 0 1px var(--amber)}
+  .fl-ends{display:flex; justify-content:space-between; gap:10px; font-size:11.5px; color:var(--text-dim); margin:0 0 4px}
+  .fl-line{font-size:12.5px; line-height:1.55}
+  .fl-none{color:var(--text-faint); font-size:12px; padding:6px 0 4px}
+  @media (max-width:560px){ .fl-ends{flex-direction:column; gap:2px} }
 </style>
 </head>
 <body>
@@ -208,6 +234,7 @@
   <div id="stagebar"></div>
   <div id="summary" class="summary" style="display:none"></div>
   <div id="cycleSummary"></div>
+  <div id="flight"></div>
   <div id="screen"></div>
   <div id="grid" class="grid"></div>
 </div>
@@ -512,7 +539,7 @@ function buildSummary(results){
 const STATE_URL = "https://raw.githubusercontent.com/javed-glitch/market-scan-gpt-0.01/main/cycle_state.json";
 const ACTED_URL = "https://github-datastore-equitydashboards.netlify.app/api/acted";
 const KEY_NS = "hco.cycle.key.v1", LOCAL_NS = "hco.cycle.local.v1";
-let PACE = null, MARKS = {}, PAIRED = false, SYNC_OK = true, SYNC_WHY = "", LAST_RESULTS = [], PAIR_JUST_DONE = false, PAIR_NOSTORE = false;
+let FLIGHT = null, FL_SORT = "dash", PACE = null, MARKS = {}, PAIRED = false, SYNC_OK = true, SYNC_WHY = "", LAST_RESULTS = [], PAIR_JUST_DONE = false, PAIR_NOSTORE = false;
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
 function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
@@ -556,6 +583,7 @@ async function loadPace(){
       return r.json(); }).catch(() => { SYNC_WHY = "can't reach the store"; return null; }) : Promise.resolve(null);
   const [s, m] = await Promise.all([st, mk]);
   PACE = (s && s.symbols) ? s : null;
+  FLIGHT = (s && s.flight && s.flight.symbols) ? s.flight : null;
   if (m && m.marks){ MARKS = m.marks; SYNC_OK = true; lsDel(LOCAL_NS); }   // synced: drop any old marks saved only on this device
   else if (key && PAIRED){ SYNC_OK = false; if (!SYNC_WHY) SYNC_WHY = "no reply from the store"; }
 }
@@ -634,6 +662,47 @@ function renderScreen(){
   document.getElementById("grid").innerHTML = results.filter(cur).map(buildTile).join("");
 }
 
+
+/* ---- Flight path (added 18 Dec 2026, owner idea) ----
+   For each symbol: how long one full market-cycle round (peak, fall, next peak) has taken in its own history, and where today sits on
+   that timeline. Data: cycle_state.json "flight", written by the daily cloud job (cycle_state.py, dashboard stage rules on daily bars).
+   EXPERIMENTAL: further validation pending (Quant Server SOP review item). A guide, not a timer or a forecast. */
+function flMon(ds){ if (!ds) return ""; const d = new Date(ds.length === 7 ? ds + "-01T00:00:00Z" : ds + "T00:00:00Z"); return d.toLocaleDateString("en-GB",{month:"short",year:"2-digit",timeZone:"UTC"}); }
+function flPx(c, v){ return (c || "$") + Number(v).toLocaleString("en-GB",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function flMo(m){ const n = Math.round(m); return n + " month" + (n === 1 ? "" : "s"); }
+function flRow(sym, f){
+  if (!f || !f.rounds){ return `<div class="fl-row"><div class="fl-head"><b>${sym}</b><span class="fl-sub">${(f && f.note) || "no flight path yet"}</span></div></div>`; }
+  const over = f.through_pct > 100, nowPos = Math.max(0, Math.min(100, f.through_pct)), lowPos = Math.max(0, Math.min(100, f.usual_low_pct));
+  const tag = f.conf === "solid" ? `<span class="fl-tag solid">${f.rounds} rounds</span>` : f.conf === "fair" ? `<span class="fl-tag fair">${f.rounds} rounds</span>` : `<span class="fl-tag low">only ${f.rounds} round${f.rounds === 1 ? "" : "s"}: a guess</span>`;
+  const pk = `${flPx(f.ccy, f.peak.px)} (${flMon(f.peak.date)})`;
+  const below = f.below_peak_pct >= 0 ? `${f.below_peak_pct.toFixed(0)}% above` : `${Math.abs(f.below_peak_pct).toFixed(0)}% below`;
+  let status;
+  if (f.in_top) status = `At or near the peak now. Usual low comes about ${flMo(f.usual_low_months)} after a peak.`;
+  else status = `${flMo(f.months_since_peak)} since the peak = ${f.through_pct}% of a typical round${over ? ` (${flMo(f.months_since_peak - f.typical_months)} past typical)` : ""}. ` + (f.low ? `Low so far ${flPx(f.ccy, f.low.px)} (${flMon(f.low.date)}).` : `No low confirmed yet (usual low about ${flMo(f.usual_low_months)} after the peak).`);
+  const rr = f.round_range_months ? `, ranged ${Math.round(f.round_range_months[0])} to ${Math.round(f.round_range_months[1])}` : "";
+  return `<div class="fl-row">
+    <div class="fl-head"><b>${sym}</b>${tag}<span class="fl-sub">one round is typically ${f.typical_months.toFixed(0)} months${rr}</span></div>
+    <div class="fl-track"><div class="fl-seg r" style="width:${lowPos}%"></div><div class="fl-seg g" style="width:${100 - lowPos}%"></div>
+      <span class="fl-mk fl-low" style="left:${lowPos}%" title="where the low usually comes"></span>
+      <span class="fl-mk fl-now${over ? " over" : ""}" style="left:${nowPos}%" title="now"></span></div>
+    <div class="fl-ends"><span>Last peak ${pk}</span><span>${f.typical_months > 48 ? "Next peak: round too long to say" : "Next peak, typical timing ~" + flMon(f.next_peak)}</span></div>
+    <div class="fl-line">Now ${flPx(f.ccy, f.now_px)}, ${below} the peak. ${status}</div>
+  </div>`;
+}
+function renderFlight(){
+  const el = document.getElementById("flight"); if (!el) return;
+  if (!FLIGHT){ el.innerHTML = ""; return; }
+  let order = (LAST_RESULTS || []).map(r => r.symbol).filter(s => FLIGHT.symbols[s]);
+  if (FL_SORT === "late") order = order.slice().sort((a,b) => (FLIGHT.symbols[b].through_pct||-1) - (FLIGHT.symbols[a].through_pct||-1));
+  if (FL_SORT === "early") order = order.slice().sort((a,b) => ((FLIGHT.symbols[a].rounds ? FLIGHT.symbols[a].through_pct : 9999)) - ((FLIGHT.symbols[b].rounds ? FLIGHT.symbols[b].through_pct : 9999)));
+  el.innerHTML = `<div class="panel"><h2>Cycle flight path</h2>
+    <p class="fl-intro">How long one full market-cycle round has taken for each symbol in its own history (peak, fall, next peak), and where it is now on that timeline. A macro view of the underlying cycle stage.</p>
+    <div class="fl-warn"><b>Experimental, further validation pending.</b> Built from daily bars with this dashboard's own stage rules (the bot itself reads 4H), so a stage can differ by a step. Symbols with only 2 or 3 completed rounds are a guess. Core ETFs use the bot's ETF dip thresholds, so their rounds are shorter. A guide, not a timer or a forecast.</div>
+    <div class="fl-legend"><span><i style="width:10px;height:10px;border-radius:50%;background:var(--blue)"></i>Now</span><span><i style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:9px solid var(--red)"></i>Where the low usually comes</span><span><i style="width:18px;height:8px;border-radius:4px;background:var(--red-bg)"></i>Fall from the last peak</span><span><i style="width:18px;height:8px;border-radius:4px;background:var(--green-bg)"></i>Recovery to the next peak</span><span><i style="width:10px;height:10px;border-radius:50%;background:var(--amber)"></i>Past the typical round</span></div>
+    <div class="fl-bar">Order: <select id="flSort" onchange="FL_SORT=this.value;renderFlight()"><option value="dash"${FL_SORT==="dash"?" selected":""}>Dashboard order</option><option value="late"${FL_SORT==="late"?" selected":""}>Furthest through the round first</option><option value="early"${FL_SORT==="early"?" selected":""}>Earliest in the round first</option></select> <span>Updated ${FLIGHT.asOf ? FLIGHT.asOf.slice(0,10) : ""} with each cycle run</span></div>
+    ${order.map(s => flRow(s, FLIGHT.symbols[s])).join("")}</div>`;
+}
+
 async function load(){
   document.getElementById("status").style.display = "block";
   document.getElementById("status").textContent = "Loading cycle_data.json…";
@@ -653,6 +722,7 @@ async function load(){
     document.getElementById("summary").innerHTML = buildSummary(results);
     document.getElementById("summary").style.display = "grid";
     document.getElementById("cycleSummary").innerHTML = buildCycleSummary(results);
+    renderFlight();
     renderScreen();
     document.getElementById("status").style.display = "none";
     if (PAIR_JUST_DONE){ PAIR_JUST_DONE = false; const n = document.createElement("div"); n.id = "pairNote"; const okp = PAIRED && SYNC_OK;
