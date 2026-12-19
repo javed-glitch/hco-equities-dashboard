@@ -208,6 +208,11 @@
   .fl-seg{height:100%} .fl-seg.r{background:var(--red-bg); border-radius:6px 0 0 6px} .fl-seg.g{background:var(--green-bg); border-radius:0 6px 6px 0}
   .fl-mk{position:absolute; top:-5px; transform:translateX(-50%)}
   .fl-low{width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent; border-top:10px solid var(--red); top:-9px}
+  .fl-div{position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--surface); opacity:.9}
+  .fl-thirds{display:flex; margin:-4px 7px 6px; font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.04em}
+  .fl-thirds span{flex:1; text-align:center}
+  .fl-thirds span.on{color:var(--text); font-weight:700}
+  .fl-stop{width:9px; height:9px; background:var(--amber); transform:translateX(-50%) rotate(45deg); top:1px; border:1px solid var(--surface)}
   .fl-now{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid var(--surface); box-shadow:0 0 0 1px var(--blue); top:-2px}
   .fl-now.over{background:var(--amber); box-shadow:0 0 0 1px var(--amber)}
   .fl-ends{display:flex; justify-content:space-between; gap:10px; font-size:11.5px; color:var(--text-dim); margin:0 0 4px}
@@ -674,19 +679,25 @@ function flRow(sym, f){
   if (!f || !f.rounds){ return `<div class="fl-row"><div class="fl-head"><b>${sym}</b><span class="fl-sub">${(f && f.note) || "no flight path yet"}</span></div></div>`; }
   const over = f.through_pct > 100, nowPos = Math.max(0, Math.min(100, f.through_pct)), lowPos = Math.max(0, Math.min(100, f.usual_low_pct));
   const tag = f.conf === "solid" ? `<span class="fl-tag solid">${f.rounds} rounds</span>` : f.conf === "fair" ? `<span class="fl-tag fair">${f.rounds} rounds</span>` : `<span class="fl-tag low">only ${f.rounds} round${f.rounds === 1 ? "" : "s"}: a guess</span>`;
+  const stops = (f.stops && f.typical_months <= 48) ? f.stops.at : [];
+  const nextStop = stops.find(x => x > nowPos + 1);
+  const stopLine = !stops.length ? "" : ` Pit stops (usual dips of about ${f.stops.depth}%): at about ${stops.map(x => x + "%").join(", ")} of the round` + (f.in_top ? "." : (nextStop !== undefined ? `; the next is due about ${flMo((nextStop - nowPos) / 100 * f.typical_months)} from now.` : "; none left in a typical round."));
+  const third = Math.min(2, Math.floor(nowPos / 33.34));
   const pk = `${flPx(f.ccy, f.peak.px)} (${flMon(f.peak.date)})`;
-  const below = f.below_peak_pct >= 0 ? `${f.below_peak_pct.toFixed(0)}% above` : `${Math.abs(f.below_peak_pct).toFixed(0)}% below`;
+  const below = f.in_top ? "at" : (f.below_peak_pct >= 0 ? `${f.below_peak_pct.toFixed(0)}% above` : `${Math.abs(f.below_peak_pct).toFixed(0)}% below`);
   let status;
-  if (f.in_top) status = `At or near the peak now. Usual low comes about ${flMo(f.usual_low_months)} after a peak.`;
-  else status = `${flMo(f.months_since_peak)} since the peak = ${f.through_pct}% of a typical round${over ? ` (${flMo(f.months_since_peak - f.typical_months)} past typical)` : ""}. ` + (f.low ? `Low so far ${flPx(f.ccy, f.low.px)} (${flMon(f.low.date)}).` : `No low confirmed yet (usual low about ${flMo(f.usual_low_months)} after the peak).`);
+  if (f.in_top) status = `At the peak now: this is the highest it has been in this round. On the usual path the fall comes next, with the low about ${flMo(f.usual_low_months)} after the peak.`;
+  else status = `${["Start","Middle","Finish"][third]} of the round${over ? " (past typical)" : ""}: ${flMo(f.months_since_peak)} since the peak = ${f.through_pct}% of a typical round${over ? ` (${flMo(f.months_since_peak - f.typical_months)} past typical)` : ""}. ` + (f.low ? `Low so far ${flPx(f.ccy, f.low.px)} (${flMon(f.low.date)}).` : `No low confirmed yet (usual low about ${flMo(f.usual_low_months)} after the peak).`);
   const rr = f.round_range_months ? `, ranged ${Math.round(f.round_range_months[0])} to ${Math.round(f.round_range_months[1])}` : "";
   return `<div class="fl-row">
-    <div class="fl-head"><b>${sym}</b>${tag}<span class="fl-sub">one round is typically ${f.typical_months.toFixed(0)} months${rr}</span></div>
+    <div class="fl-head"><b>${sym}</b>${tag}${f.in_top ? '<span class="fl-tag" style="background:var(--amber-bg);color:var(--amber)">at the peak now</span>' : ""}<span class="fl-sub">one round is typically ${f.typical_months.toFixed(0)} months${rr}</span></div>
     <div class="fl-track"><div class="fl-seg r" style="width:${lowPos}%"></div><div class="fl-seg g" style="width:${100 - lowPos}%"></div>
-      <span class="fl-mk fl-low" style="left:${lowPos}%" title="where the low usually comes"></span>
+      <span class="fl-div" style="left:33.33%"></span><span class="fl-div" style="left:66.67%"></span>
+      ${stops.map((x,i) => `<span class="fl-mk fl-stop" style="left:${x}%" title="usual pit stop ${i+1}: a dip of about ${f.stops.depth}%"></span>`).join("")}<span class="fl-mk fl-low" style="left:${lowPos}%" title="where the low usually comes"></span>
       <span class="fl-mk fl-now${over ? " over" : ""}" style="left:${nowPos}%" title="now"></span></div>
-    <div class="fl-ends"><span>Last peak ${pk}</span><span>${f.typical_months > 48 ? "Next peak: round too long to say" : "Next peak, typical timing ~" + flMon(f.next_peak)}</span></div>
-    <div class="fl-line">Now ${flPx(f.ccy, f.now_px)}, ${below} the peak. ${status}</div>
+    <div class="fl-thirds"><span class="${third===0?"on":""}">Start</span><span class="${third===1?"on":""}">Middle</span><span class="${third===2?"on":""}">Finish${over ? " (overdue)" : ""}</span></div>
+    <div class="fl-ends"><span>${f.in_top ? "Peak (so far)" : "Last peak"} ${pk}</span><span>${f.typical_months > 48 ? "Next peak: round too long to say" : "Next peak, typical timing ~" + flMon(f.next_peak)}</span></div>
+    <div class="fl-line">Now ${flPx(f.ccy, f.now_px)}, ${below} the peak. ${status}${stopLine}</div>
   </div>`;
 }
 function renderFlight(){
@@ -696,9 +707,9 @@ function renderFlight(){
   if (FL_SORT === "late") order = order.slice().sort((a,b) => (FLIGHT.symbols[b].through_pct||-1) - (FLIGHT.symbols[a].through_pct||-1));
   if (FL_SORT === "early") order = order.slice().sort((a,b) => ((FLIGHT.symbols[a].rounds ? FLIGHT.symbols[a].through_pct : 9999)) - ((FLIGHT.symbols[b].rounds ? FLIGHT.symbols[b].through_pct : 9999)));
   el.innerHTML = `<div class="panel"><h2>Cycle flight path</h2>
-    <p class="fl-intro">How long one full market-cycle round has taken for each symbol in its own history (peak, fall, next peak), and where it is now on that timeline. A macro view of the underlying cycle stage.</p>
-    <div class="fl-warn"><b>Experimental, further validation pending.</b> Built from daily bars with this dashboard's own stage rules (the bot itself reads 4H), so a stage can differ by a step. Symbols with only 2 or 3 completed rounds are a guess. Core ETFs use the bot's ETF dip thresholds, so their rounds are shorter. A guide, not a timer or a forecast.</div>
-    <div class="fl-legend"><span><i style="width:10px;height:10px;border-radius:50%;background:var(--blue)"></i>Now</span><span><i style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:9px solid var(--red)"></i>Where the low usually comes</span><span><i style="width:18px;height:8px;border-radius:4px;background:var(--red-bg)"></i>Fall from the last peak</span><span><i style="width:18px;height:8px;border-radius:4px;background:var(--green-bg)"></i>Recovery to the next peak</span><span><i style="width:10px;height:10px;border-radius:50%;background:var(--amber)"></i>Past the typical round</span></div>
+    <p class="fl-intro">How long one full market-cycle round has taken for each symbol in its own history (peak, fall, next peak), and where it is now on that timeline, split into three stages: start, middle and finish, with the usual pit stops (dips of 15% or more for stocks, 8% for ETFs) marked along the way. A macro view of the underlying cycle stage.</p>
+    <div class="fl-warn"><b>Experimental, further validation pending.</b> Built from daily bars with this dashboard's own stage rules (the bot itself reads 4H), so a stage can differ by a step. Symbols with only 2 or 3 completed rounds are a guess. Core ETFs use the bot's ETF dip thresholds, so their rounds are shorter. Pit stops are measured after each round's low, and shown only where one turns up in at least every other round. A guide, not a timer or a forecast.</div>
+    <div class="fl-legend"><span><i style="width:10px;height:10px;border-radius:50%;background:var(--blue)"></i>Now</span><span><i style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:9px solid var(--red)"></i>Where the low usually comes</span><span><i style="width:18px;height:8px;border-radius:4px;background:var(--red-bg)"></i>Fall from the last peak</span><span><i style="width:18px;height:8px;border-radius:4px;background:var(--green-bg)"></i>Recovery to the next peak</span><span><i style="width:8px;height:8px;background:var(--amber);transform:rotate(45deg)"></i>Pit stop: a usual dip on the way to the next peak</span><span><i style="width:10px;height:10px;border-radius:50%;background:var(--amber)"></i>Past the typical round</span></div>
     <div class="fl-bar">Order: <select id="flSort" onchange="FL_SORT=this.value;renderFlight()"><option value="dash"${FL_SORT==="dash"?" selected":""}>Dashboard order</option><option value="late"${FL_SORT==="late"?" selected":""}>Furthest through the round first</option><option value="early"${FL_SORT==="early"?" selected":""}>Earliest in the round first</option></select> <span>Updated ${FLIGHT.asOf ? FLIGHT.asOf.slice(0,10) : ""} with each cycle run</span></div>
     ${order.map(s => flRow(s, FLIGHT.symbols[s])).join("")}</div>`;
 }
