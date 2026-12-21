@@ -223,6 +223,12 @@
   .fl-now.over{background:var(--amber); box-shadow:0 0 0 1px var(--amber)}
   .fl-ends{display:flex; justify-content:space-between; gap:10px; font-size:11.5px; color:var(--text-dim); margin:0 0 4px}
   .fl-line{font-size:12.5px; line-height:1.55}
+  .fl-ladder{display:flex; flex-wrap:wrap; align-items:center; gap:3px 6px; font-size:12px; margin:2px 0 4px}
+  .fl-ladder i{color:var(--text-faint); font-style:normal}
+  .fl-lv{background:var(--surface2); border-radius:5px; padding:1px 7px; color:var(--text-dim)}
+  .fl-lv.s{background:var(--amber-bg); color:var(--amber)}
+  .fl-lv.n{background:var(--blue); color:#fff} .fl-lv.n b{color:#fff}
+  .fl-lv.t{background:var(--green-bg); color:var(--green)} .fl-lv.b{background:var(--red-bg); color:var(--red)}
   .fl-none{color:var(--text-faint); font-size:12px; padding:6px 0 4px}
   @media (max-width:560px){ .fl-ends{flex-direction:column; gap:2px} }
 </style>
@@ -709,6 +715,11 @@ function flRow(sym, f){
     else if (I.nextStop !== undefined) stopTxt = ` Next usual pit stop: around ${flPx(c, px(I.nextStop))} (dips of about ${f.stops.depth}% are common there).`;
     else stopTxt = " No usual pit stop left before the summit.";
   } else stopTxt = " No regular pit stops in its history.";
+  /* Price ladder (21 Dec 2026): bottom, usual pit stops and summit as prices, low to high, with now slotted in. Stop price = bottom + height% of the climb. */
+  const lv = [{k:"Bottom", p:f.base.px, t:"b"}].concat(I.stops.map(x => ({k:"Pit stop", p:px(x), t:"s"})), [{k:"Summit", p:f.peak.px, t:"t"}]);
+  const nowLv = {k:"Now", p:f.now_px, t:"n"};
+  const ordered = lv.concat([nowLv]).sort((u, w) => u.p - w.p);
+  const ladder = `<div class="fl-ladder">${ordered.map(l => `<span class="fl-lv ${l.t}">${l.k} <b>${flPx(c, l.p)}</b></span>`).join('<i>&rarr;</i>')}</div>` + (I.stops.length && f.stops ? `<div class="fl-sub" style="margin:0 0 4px">Pit stop prices are where dips of about ${f.stops.depth}% from the running high have usually started on past climbs. They are levels to watch, not support, and an estimate${f.conf === "low" ? " (low confidence: few rounds)" : ""}.</div>` : "");
   const timing = f.typical_months > 48 ? "Timing: this symbol's rounds are too long and too few to give a date."
     : `Timing: last summit ${flMon(f.peak.date)}, a typical round is ${f.typical_months.toFixed(0)} months, so the next summit is due around ${flMon(f.next_peak)}. ${flMo(f.months_since_peak)} in (${f.through_pct}% of the time)${over ? ", past typical" : ""}.`;
   return `<div class="fl-row">
@@ -719,6 +730,7 @@ function flRow(sym, f){
       <span class="fl-mk fl-now" style="left:${I.climb}%" title="now"></span></div>
     <div class="fl-thirds"><span class="${third===0?"on":""}">Base</span><span class="${third===1?"on":""}">Midway</span><span class="${third===2?"on":""}">Summit</span></div>
     <div class="fl-ends"><span>Bottom ${flPx(c, f.base.px)} (${flMon(f.base.date)})</span><span>Summit ${flPx(c, f.peak.px)} (${flMon(f.peak.date)})</span></div>
+    ${ladder}
     <div class="fl-line">Now ${flPx(c, f.now_px)}: ${away}${up}.${stopTxt}</div>
     <div class="fl-sub" style="margin-top:3px">${timing}</div>
   </div>`;
