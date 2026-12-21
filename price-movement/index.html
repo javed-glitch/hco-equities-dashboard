@@ -167,7 +167,8 @@ function cyc(p,chip){
   return '<span class="pill" style="background:'+c[0]+';color:'+c[1]+';font-size:12px;padding:2px 8px">'+p.stage+'</span>'+(p.zone?'<span class="sub zone '+(p.zone==="HOLD"?"hold":p.zone==="TRIM"?"trim":(p.zone.indexOf("WATCH")===0?"watch":"add"))+'">'+p.zone+'</span>':"")+ticks(p,chip);
 }
 function money(cur,v,dp){return cur+v.toLocaleString("en-GB",{minimumFractionDigits:dp,maximumFractionDigits:dp})}
-function tagFor(g){return g==="Satellites"?"SAT":g==="Swing-eligible"?"SWING":g==="Core"?"CORE":"WATCH"}
+var LEAN={BE:"PM",CRDO:"PM",PAYS:"PM",MRVL:"PM",COCO:"PM",MU:"PM",AMD:"MIX \u00b7 leans PM",ZETA:"MIX \u00b7 leans YXB",PLTR:"PM build \u00b7 YXB sell",AMSC:"PM build \u00b7 YXB sell",TSLA:"MIX \u00b7 even",NVDA:"YXB",AMAT:"YXB",AVGO:"YXB",GOOGL:"YXB",MLI:"YXB"};
+function tagFor(g,sym){return LEAN[sym]||(g==="Satellites"?"SAT":g==="Swing-eligible"?"SWING":g==="Core"?"CORE":"WATCH")}
 function ruleRows(rules,word){
   return rules.map(function(r){
     var lo=r.min,hi=null;
@@ -246,7 +247,7 @@ Promise.all([getJ(REG),getJ(SRC),getJ(CYC).catch(function(){return null})]).then
     var chip=p.scanned?smaChip(p,sg):null;
     if(sg.act!=="hold")acts.push({sym:p.sym,sg:sg,m:m,etf:etf,chip:chip});
     if(!p.scanned){
-      body+='<tr data-r="'+p.dg+'"><td><span class="tk">'+p.sym+'</span><span class="tag">'+tagFor(p.group)+'</span></td><td class="sig"><span class="pill hold">Gap</span></td><td>'+cyc(p)+'</td><td colspan="'+(7+COLS.length)+'" class="flat" style="text-align:left">Gap: not on the Options Gravity scan yet (no price, signal or target until gravity is migrated to the registry)</td></tr>';
+      body+='<tr data-r="'+p.dg+'"><td><span class="tk">'+p.sym+'</span><span class="tag">'+tagFor(p.group,p.sym)+'</span></td><td class="sig"><span class="pill hold">Gap</span></td><td>'+cyc(p)+'</td><td colspan="'+(7+COLS.length)+'" class="flat" style="text-align:left">Gap: not on the Options Gravity scan yet (no price, signal or target until gravity is migrated to the registry)</td></tr>';
       return;
     }
     var big=p.last<100||p.cur==="£";var dp=big?2:0;
@@ -255,7 +256,7 @@ Promise.all([getJ(REG),getJ(SRC),getJ(CYC).catch(function(){return null})]).then
     var pill=sg.act==="hold"?'<span class="pill hold">Hold</span>':'<span class="pill '+sg.act+'">'+sg.txt+'</span><span class="sub">of your holding · '+sg.why+(sg.etf&&sg.act==="trim"?" · only if core above 50%":"")+"</span>";
     var up=p.tgt?(p.tgt/p.last-1)*100:null;
     var upCls=up===null?"flat":(up>=0?"up":"down");
-    body+='<tr data-r="'+p.dg+'"><td><span class="tk">'+p.sym+'</span><span class="tag">'+tagFor(p.group)+'</span></td>'+
+    body+='<tr data-r="'+p.dg+'"><td><span class="tk">'+p.sym+'</span><span class="tag">'+tagFor(p.group,p.sym)+'</span></td>'+
       '<td class="sig">'+pill+(chip?chip.h:"")+'</td><td>'+cyc(p,chip)+'</td>'+
       '<td'+(d1?' class="dipc"':"")+'>'+money(p.cur,p.last,dp)+'</td><td>'+money(p.cur,p.hi,0)+'</td>'+
       '<td'+(p.last<e1?' class="dipc"':"")+'>'+money(p.cur,e1,0)+'</td>'+
@@ -285,7 +286,7 @@ Promise.all([getJ(REG),getJ(SRC),getJ(CYC).catch(function(){return null})]).then
     var body="",g2="",n=0;
     D.rows.forEach(function(p){
       if(p.dg!==g2){g2=p.dg;body+='<tr class="grp" data-g="'+g2+'"><td colspan="7">'+g2+'<span class="n">'+D.rows.filter(function(x){return x.dg===g2}).length+"</span></td></tr>"}
-      var tk='<td><span class="tk">'+p.sym+'</span><span class="tag">'+tagFor(p.group)+'</span></td>';
+      var tk='<td><span class="tk">'+p.sym+'</span><span class="tag">'+tagFor(p.group,p.sym)+'</span></td>';
       var etf=p.group==="Core",m=p.r[etf?"6M":"1M"];
       if(!p.scanned||m==null||!p.last){body+='<tr data-r="'+p.dg+'">'+tk+'<td colspan="6" class="flat" style="text-align:left">Gap: no price or move yet</td></tr>';return}
       var ref=p.last/(1+m/100);
