@@ -105,7 +105,7 @@ footer{margin-top:22px;color:var(--muted);font-size:13px}
 <details class="card">
   <summary>How the signal works - ETF</summary>
   <div class="legend">
-    <div class="rule"><b>Applies to:</b> the core ETFs (VUSA, ISUS, ISWD). <b>What it measures:</b> the ETF's price move over the last <b>6 months</b>, not 1 month. ETFs move about a quarter as much as single stocks and drift upward, so the steps are smaller, the window is longer, and the levels are set so each step is about as rare as the stock one. <b>What the % means:</b> same as for stocks, a percentage of the units you already hold. <b>Trims are half the size</b> of the stock ladder and are a maximum, not an order: size them as you see fit. There are three trim rungs and no top rung. <b>Trims only apply while core is above 50% of your account</b> (check /interimledger; this page cannot see your holdings). Buys have no such condition. <b>What history says (2009 to 2026):</b> this ladder roughly matches simply holding, with slightly smaller drawdowns. Its value is deploying spare cash with discipline and a sensible rebalancing prompt, not beating buy-and-hold. A guide, not a forecast or advice.</div>
+    <div class="rule"><b>Applies to:</b> the core ETFs (VUSA, ISUS). <b>What it measures:</b> the ETF's price move over the last <b>6 months</b>, not 1 month. ETFs move about a quarter as much as single stocks and drift upward, so the steps are smaller, the window is longer, and the levels are set so each step is about as rare as the stock one. <b>What the % means:</b> same as for stocks, a percentage of the units you already hold. <b>Trims are half the size</b> of the stock ladder and are a maximum, not an order: size them as you see fit. There are three trim rungs and no top rung. <b>Trims only apply while core is above 50% of your account</b> (check /interimledger; this page cannot see your holdings). Buys have no such condition. <b>What history says (2009 to 2026):</b> this ladder roughly matches simply holding, with slightly smaller drawdowns. Its value is deploying spare cash with discipline and a sensible rebalancing prompt, not beating buy-and-hold. A guide, not a forecast or advice.</div>
     <table><thead><tr><th>6-month drop</th><th>Action</th></tr></thead><tbody id="etfDropRules"></tbody></table>
     <table><thead><tr><th>6-month rise</th><th>Action</th></tr></thead><tbody id="etfRiseRules"></tbody></table>
   </div>
@@ -167,7 +167,7 @@ function cyc(p,chip){
   return '<span class="pill" style="background:'+c[0]+';color:'+c[1]+';font-size:12px;padding:2px 8px">'+p.stage+'</span>'+(p.zone?'<span class="sub zone '+(p.zone==="HOLD"?"hold":p.zone==="TRIM"?"trim":(p.zone.indexOf("WATCH")===0?"watch":"add"))+'">'+p.zone+'</span>':"")+ticks(p,chip);
 }
 function money(cur,v,dp){return cur+v.toLocaleString("en-GB",{minimumFractionDigits:dp,maximumFractionDigits:dp})}
-var LEAN={BE:"PM",CRDO:"PM",PAYS:"PM",MRVL:"PM",COCO:"PM",MU:"PM",AMD:"MIX \u00b7 leans PM",ZETA:"MIX \u00b7 leans YXB",PLTR:"PM build \u00b7 YXB sell",AMSC:"PM build \u00b7 YXB sell",TSLA:"MIX \u00b7 even",NVDA:"YXB",AMAT:"YXB",AVGO:"YXB",GOOGL:"YXB",MLI:"YXB"};
+var LEAN={BE:"PM",CRDO:"PM",PAYS:"PM",MRVL:"PM",COCO:"PM",ZETA:"MIX \u00b7 leans YXB",PLTR:"PM build \u00b7 YXB sell",AMSC:"PM build \u00b7 YXB sell",TSLA:"MIX \u00b7 even",NVDA:"YXB",AMAT:"YXB",GOOGL:"YXB",MLI:"YXB"};
 function tagFor(g,sym){return LEAN[sym]||(g==="Satellites"?"SAT":g==="Swing-eligible"?"SWING":g==="Core"?"CORE":"WATCH")}
 function ruleRows(rules,word){
   return rules.map(function(r){
